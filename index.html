@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Hypertrophy">
 <link rel="manifest" href="manifest.webmanifest">
-<title>Hypertrophy Tracker 🦁</title>
+<title>Hypertrophy Tracker</title>
 <style>
 :root{
   color-scheme:dark;
@@ -116,7 +116,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--red)}
 <body>
 <header>
   <div>
-    <div class="brand">HYPERTROPHY <span>TRACKER</span> 🦁</div>
+    <div class="brand">HYPERTROPHY <span>TRACKER</span></div>
     <div class="sub">LOW VOLUME • HIGH INTENSITY</div>
   </div>
   <button class="secondary" id="headerTimerBtn" type="button" onclick="quickToggleTimer()">⏱ <span id="headerTimerLabel">01:30</span></button>
@@ -411,94 +411,75 @@ function renderAnatomySVG(primary=[],secondary=[]){
 
   const front=`<svg viewBox="0 0 190 350" aria-label="Vue de face">
     ${defs}
-    <!-- Contour corps & repères -->
     <ellipse cx="95" cy="24" rx="15" ry="18" fill="#20242e" stroke="#646c80" stroke-width="1.3"/>
     <path d="M84 40 L84 52 M106 40 L106 52" stroke="#646c80" stroke-width="1.4"/>
     <path d="M62 59 Q78 55 95 60 Q112 55 128 59" stroke="#9aa2b6" stroke-width="1.3" fill="none"/>
 
-    <!-- Trapèzes supérieurs -->
     <path d="M74 47 L85 43 L85 58 L62 60 Z" fill="${col('trap_sup')}" stroke="#101218" stroke-width="1.1"/>
     <path d="M116 47 L105 43 L105 58 L128 60 Z" fill="${col('trap_sup')}" stroke="#101218" stroke-width="1.1"/>
 
-    <!-- Deltoïdes antérieurs -->
     <path d="M56 59 Q46 65 48 80 L63 77 L65 60 Z" fill="${col('delt_ant')}" stroke="#101218" stroke-width="1.1"/>
     <path d="M56 59 Q46 65 48 80 L63 77 L65 60 Z" fill="url(#fibersV)"/>
     <path d="M134 59 Q144 65 142 80 L127 77 L125 60 Z" fill="${col('delt_ant')}" stroke="#101218" stroke-width="1.1"/>
     <path d="M134 59 Q144 65 142 80 L127 77 L125 60 Z" fill="url(#fibersV)"/>
 
-    <!-- Deltoïdes moyens -->
     <path d="M48 63 Q38 71 42 88 L50 84 Z" fill="${col('delt_moy')}" stroke="#101218" stroke-width="1.1"/>
     <path d="M142 63 Q152 71 148 88 L140 84 Z" fill="${col('delt_moy')}" stroke="#101218" stroke-width="1.1"/>
 
-    <!-- Pectoraux claviculaires -->
     <path d="M65 60 L94 60 L94 72 L65 73 Z" fill="${col('pec_clav')}" stroke="#101218" stroke-width="1.1"/>
     <path d="M65 60 L94 60 L94 72 L65 73 Z" fill="url(#fibersH)"/>
     <path d="M125 60 L96 60 L96 72 L125 73 Z" fill="${col('pec_clav')}" stroke="#101218" stroke-width="1.1"/>
     <path d="M125 60 L96 60 L96 72 L125 73 Z" fill="url(#fibersH)"/>
 
-    <!-- Grands pectoraux -->
     <path d="M64 73 L94 72 L94 97 L66 95 Q57 85 64 73 Z" fill="${col('pec_grand')}" stroke="#101218" stroke-width="1.2"/>
     <path d="M64 73 L94 72 L94 97 L66 95 Q57 85 64 73 Z" fill="url(#fibersH)"/>
     <path d="M126 73 L96 72 L96 97 L124 95 Q133 85 126 73 Z" fill="${col('pec_grand')}" stroke="#101218" stroke-width="1.2"/>
     <path d="M126 73 L96 72 L96 97 L124 95 Q133 85 126 73 Z" fill="url(#fibersH)"/>
 
-    <!-- Grand dorsal visible de face -->
     <path d="M60 96 L67 96 L72 126 L62 120 Z" fill="${col('dorsal')}" stroke="#101218" stroke-width="1"/>
     <path d="M130 96 L123 96 L118 126 L128 120 Z" fill="${col('dorsal')}" stroke="#101218" stroke-width="1"/>
 
-    <!-- Sangle abdominale & ligne blanche -->
     <path d="M74 99 L116 99 L112 164 L78 164 Z" fill="#262a35" stroke="#101218" stroke-width="1.1"/>
     <line x1="95" y1="99" x2="95" y2="164" stroke="#0d0f14" stroke-width="1.5"/>
     <line x1="78" y1="118" x2="112" y2="118" stroke="#0d0f14" stroke-width="1.1"/>
     <line x1="79" y1="138" x2="111" y2="138" stroke="#0d0f14" stroke-width="1.1"/>
 
-    <!-- Biceps brachiaux -->
     <path d="M43 89 Q50 86 57 85 L56 122 Q48 122 42 119 Z" fill="${col('biceps')}" stroke="#101218" stroke-width="1.1"/>
     <path d="M43 89 Q50 86 57 85 L56 122 Q48 122 42 119 Z" fill="url(#fibersV)"/>
     <path d="M147 89 Q140 86 133 85 L134 122 Q142 122 148 119 Z" fill="${col('biceps')}" stroke="#101218" stroke-width="1.1"/>
     <path d="M147 89 Q140 86 133 85 L134 122 Q142 122 148 119 Z" fill="url(#fibersV)"/>
 
-    <!-- Brachial -->
     <path d="M39 101 L43 99 L43 123 L38 121 Z" fill="${col('brachial')}" stroke="#101218" stroke-width="1"/>
     <path d="M151 101 L147 99 L147 123 L152 121 Z" fill="${col('brachial')}" stroke="#101218" stroke-width="1"/>
 
-    <!-- Brachio-radial -->
     <path d="M35 125 L45 123 L42 155 L33 153 Z" fill="${col('brachio_radial')}" stroke="#101218" stroke-width="1"/>
     <path d="M155 125 L145 123 L148 155 L157 153 Z" fill="${col('brachio_radial')}" stroke="#101218" stroke-width="1"/>
 
-    <!-- Avant-bras -->
     <path d="M45 125 L54 125 L46 167 L37 167 Z" fill="${col('avant_bras')}" stroke="#101218" stroke-width="1"/>
     <path d="M145 125 L136 125 L144 167 L153 167 Z" fill="${col('avant_bras')}" stroke="#101218" stroke-width="1"/>
 
-    <!-- Abducteurs / moyen fessier -->
     <path d="M62 162 L74 164 L67 193 L57 186 Z" fill="${col('abducteurs')}" stroke="#101218" stroke-width="1"/>
     <path d="M128 162 L116 164 L123 193 L133 186 Z" fill="${col('abducteurs')}" stroke="#101218" stroke-width="1"/>
 
-    <!-- Adducteurs -->
     <path d="M82 176 L94 176 L92 228 L77 221 Z" fill="${col('adducteurs')}" stroke="#101218" stroke-width="1.1"/>
     <path d="M108 176 L96 176 L98 228 L113 221 Z" fill="${col('adducteurs')}" stroke="#101218" stroke-width="1.1"/>
 
-    <!-- Quadriceps : Droit fémoral -->
     <path d="M70 176 L82 176 L80 242 L69 242 Z" fill="${col('quad_droit')}" stroke="#101218" stroke-width="1.1"/>
     <path d="M70 176 L82 176 L80 242 L69 242 Z" fill="url(#fibersV)"/>
     <path d="M120 176 L108 176 L110 242 L121 242 Z" fill="${col('quad_droit')}" stroke="#101218" stroke-width="1.1"/>
     <path d="M120 176 L108 176 L110 242 L121 242 Z" fill="url(#fibersV)"/>
 
-    <!-- Quadriceps : Vaste latéral -->
     <path d="M57 186 L69 182 L68 240 L57 236 Z" fill="${col('quad_lat')}" stroke="#101218" stroke-width="1.1"/>
     <path d="M57 186 L69 182 L68 240 L57 236 Z" fill="url(#fibersV)"/>
     <path d="M133 186 L121 182 L122 240 L133 236 Z" fill="${col('quad_lat')}" stroke="#101218" stroke-width="1.1"/>
     <path d="M133 186 L121 182 L122 240 L133 236 Z" fill="url(#fibersV)"/>
 
-    <!-- Quadriceps : Vaste médial -->
     <path d="M79 216 L90 223 L85 248 L74 246 Z" fill="${col('quad_med')}" stroke="#101218" stroke-width="1.1"/>
     <path d="M111 216 L100 223 L105 248 L116 246 Z" fill="${col('quad_med')}" stroke="#101218" stroke-width="1.1"/>
 
-    <!-- Rotules -->
     <ellipse cx="74" cy="252" rx="6" ry="7" fill="#2d323e" stroke="#646c80" stroke-width="1"/>
     <ellipse cx="116" cy="252" rx="6" ry="7" fill="#2d323e" stroke="#646c80" stroke-width="1"/>
 
-    <!-- Mollets face : Gastrocnémien & Soléaire -->
     <path d="M62 262 L79 262 L76 312 L64 312 Z" fill="${col('gastro')}" stroke="#101218" stroke-width="1.1"/>
     <path d="M62 262 L79 262 L76 312 L64 312 Z" fill="url(#fibersV)"/>
     <path d="M128 262 L111 262 L114 312 L126 312 Z" fill="${col('gastro')}" stroke="#101218" stroke-width="1.1"/>
@@ -512,73 +493,56 @@ function renderAnatomySVG(primary=[],secondary=[]){
     <ellipse cx="95" cy="24" rx="15" ry="18" fill="#20242e" stroke="#646c80" stroke-width="1.3"/>
     <path d="M84 40 L84 52 M106 40 L106 52" stroke="#646c80" stroke-width="1.4"/>
 
-    <!-- Trapèzes supérieurs -->
     <path d="M74 47 L95 43 L116 47 L107 62 L83 62 Z" fill="${col('trap_sup')}" stroke="#101218" stroke-width="1.1"/>
-    <!-- Trapèzes moyens -->
     <path d="M78 62 L112 62 L109 83 L81 83 Z" fill="${col('trap_moy')}" stroke="#101218" stroke-width="1.1"/>
     <path d="M78 62 L112 62 L109 83 L81 83 Z" fill="url(#fibersH)"/>
-    <!-- Rhomboïdes -->
     <path d="M82 68 L108 68 L105 94 L85 94 Z" fill="${col('rhomboides')}" stroke="#101218" stroke-width="1.1"/>
-    <!-- Trapèzes inférieurs -->
     <path d="M83 94 L107 94 L95 123 Z" fill="${col('trap_inf')}" stroke="#101218" stroke-width="1.1"/>
 
-    <!-- Deltoïdes postérieurs -->
     <path d="M52 59 L67 61 L65 83 L50 81 Z" fill="${col('delt_post')}" stroke="#101218" stroke-width="1.1"/>
     <path d="M138 59 L123 61 L125 83 L140 81 Z" fill="${col('delt_post')}" stroke="#101218" stroke-width="1.1"/>
 
-    <!-- Deltoïdes moyens -->
     <path d="M48 63 Q38 71 42 88 L50 84 Z" fill="${col('delt_moy')}" stroke="#101218" stroke-width="1.1"/>
     <path d="M142 63 Q152 71 148 88 L140 84 Z" fill="${col('delt_moy')}" stroke="#101218" stroke-width="1.1"/>
 
-    <!-- Grand rond -->
     <path d="M60 81 L77 81 L75 98 L58 96 Z" fill="${col('grand_rond')}" stroke="#101218" stroke-width="1.1"/>
     <path d="M130 81 L113 81 L115 98 L132 96 Z" fill="${col('grand_rond')}" stroke="#101218" stroke-width="1.1"/>
 
-    <!-- Grands dorsaux -->
     <path d="M58 96 L84 96 L93 128 L85 150 L68 144 Z" fill="${col('dorsal')}" stroke="#101218" stroke-width="1.2"/>
     <path d="M58 96 L84 96 L93 128 L85 150 L68 144 Z" fill="url(#fibersH)"/>
     <path d="M132 96 L106 96 L97 128 L105 150 L122 144 Z" fill="${col('dorsal')}" stroke="#101218" stroke-width="1.2"/>
     <path d="M132 96 L106 96 L97 128 L105 150 L122 144 Z" fill="url(#fibersH)"/>
 
-    <!-- Triceps : longue portion -->
     <path d="M49 85 L58 85 L57 125 L48 125 Z" fill="${col('triceps_long')}" stroke="#101218" stroke-width="1.1"/>
     <path d="M49 85 L58 85 L57 125 L48 125 Z" fill="url(#fibersV)"/>
     <path d="M141 85 L132 85 L133 125 L142 125 Z" fill="${col('triceps_long')}" stroke="#101218" stroke-width="1.1"/>
     <path d="M141 85 L132 85 L133 125 L142 125 Z" fill="url(#fibersV)"/>
 
-    <!-- Triceps : vaste latéral -->
     <path d="M39 87 L49 85 L48 120 L38 118 Z" fill="${col('triceps_lat')}" stroke="#101218" stroke-width="1.1"/>
     <path d="M151 87 L141 85 L142 120 L152 118 Z" fill="${col('triceps_lat')}" stroke="#101218" stroke-width="1.1"/>
 
-    <!-- Triceps : vaste médial -->
     <path d="M44 116 L57 116 L55 129 L44 127 Z" fill="${col('triceps_med')}" stroke="#101218" stroke-width="1"/>
     <path d="M146 116 L133 116 L135 129 L146 127 Z" fill="${col('triceps_med')}" stroke="#101218" stroke-width="1"/>
 
-    <!-- Avant-bras dos -->
     <path d="M35 129 L52 129 L46 167 L35 167 Z" fill="${col('avant_bras')}" stroke="#101218" stroke-width="1"/>
     <path d="M155 129 L138 129 L144 167 L155 167 Z" fill="${col('avant_bras')}" stroke="#101218" stroke-width="1"/>
 
-    <!-- Moyen fessier -->
     <path d="M62 150 L78 150 L73 166 L58 168 Z" fill="${col('moy_fessier')}" stroke="#101218" stroke-width="1"/>
     <path d="M128 150 L112 150 L117 166 L132 168 Z" fill="${col('moy_fessier')}" stroke="#101218" stroke-width="1"/>
 
-    <!-- Grands fessiers -->
     <path d="M58 168 L94 163 L94 198 Q69 205 58 188 Z" fill="${col('fessiers')}" stroke="#101218" stroke-width="1.2"/>
     <path d="M132 168 L96 163 L96 198 Q121 205 132 188 Z" fill="${col('fessiers')}" stroke="#101218" stroke-width="1.2"/>
 
-    <!-- Ischio-jambiers : Biceps fémoral -->
     <path d="M58 196 L75 198 L73 252 L60 252 Z" fill="${col('ischio_bic')}" stroke="#101218" stroke-width="1.1"/>
     <path d="M58 196 L75 198 L73 252 L60 252 Z" fill="url(#fibersV)"/>
     <path d="M132 196 L115 198 L117 252 L130 252 Z" fill="${col('ischio_bic')}" stroke="#101218" stroke-width="1.1"/>
     <path d="M132 196 L115 198 L117 252 L130 252 Z" fill="url(#fibersV)"/>
 
-    <!-- Ischio-jambiers : Semi-tendineux -->
     <path d="M75 198 L89 198 L86 252 L73 252 Z" fill="${col('ischio_semi')}" stroke="#101218" stroke-width="1.1"/>
     <path d="M75 198 L89 198 L86 252 L73 252 Z" fill="url(#fibersV)"/>
     <path d="M115 198 L101 198 L104 252 L117 252 Z" fill="${col('ischio_semi')}" stroke="#101218" stroke-width="1.1"/>
     <path d="M115 198 L101 198 L104 252 L117 252 Z" fill="url(#fibersV)"/>
 
-    <!-- Gastrocnémien & Soléaire -->
     <path d="M60 262 L79 262 L76 304 L63 304 Z" fill="${col('gastro')}" stroke="#101218" stroke-width="1.1"/>
     <path d="M60 262 L79 262 L76 304 L63 304 Z" fill="url(#fibersV)"/>
     <path d="M130 262 L111 262 L114 304 L127 304 Z" fill="${col('gastro')}" stroke="#101218" stroke-width="1.1"/>
