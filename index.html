@@ -73,6 +73,8 @@ p{line-height:1.5;margin:0 0 8px}
 }
 .card.interruption-active{border-color:rgba(78,168,222,.48);background:linear-gradient(160deg,#17283b 0%,#12141c 100%)}
 .card.recovery-active{border-color:rgba(61,220,151,.44);background:linear-gradient(160deg,#142b22 0%,#12141c 100%)}
+#interruptions .card{scroll-margin-top:84px}
+#interruptions{padding-bottom:96px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
 .stat{
   background:linear-gradient(180deg,#1a1d28 0%,#13151d 100%);
@@ -1333,6 +1335,7 @@ function saveInterruption(){
     return;
   }
 
+  const isEditingExisting=Boolean(editingIntId);
   const item={id:editingIntId||'int_'+Date.now(),startDate,reason,estimatedEnd,actualEnd,notes};
   let wasClosed=false;
   if(editingIntId){
@@ -1342,20 +1345,26 @@ function saveInterruption(){
   }else db.interruptions.push(item);
   persist();resetInterruptionForm();renderInterruptions();renderDash();
   toast('Interruption enregistrée');
-  if(actualEnd&&!wasClosed)proposeRecoveryAfterInterruption(item);
+  if(actualEnd&&!wasClosed&&!isEditingExisting)proposeRecoveryAfterInterruption(item);
 }
 
 function editInterruption(id){
   const it=db.interruptions.find(x=>x.id===id);if(!it)return;
   editingIntId=it.id;
-  document.getElementById('intFormTitle').textContent='Modifier / Prolonger l\'interruption';
+  const titleEl=document.getElementById('intFormTitle');
+  titleEl.textContent='Modifier / Prolonger l\'interruption';
   document.getElementById('intStart').value=it.startDate;
   document.getElementById('intReason').value=it.reason;
   document.getElementById('intEstEnd').value=it.estimatedEnd||'';
   document.getElementById('intActualEnd').value=it.actualEnd||'';
   document.getElementById('intNotes').value=it.notes||'';
   document.getElementById('intCancelBtn').style.display='inline-block';
-  window.scrollTo({top:0,behavior:'smooth'});
+  const card=titleEl.closest('.card');
+  if(card){
+    card.scrollIntoView({behavior:'smooth',block:'start'});
+    card.style.outline='2px solid var(--blue)';
+    setTimeout(()=>{card.style.outline='';},1600);
+  }
 }
 
 function resetInterruptionForm(){
