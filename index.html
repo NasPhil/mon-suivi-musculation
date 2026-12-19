@@ -164,7 +164,13 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--red)}
 .badge.sec{background:var(--gold-soft);color:var(--gold);border-color:rgba(255,202,100,.32)}
 .badge.prio{background:linear-gradient(135deg,#ff4d5b,var(--red-2));color:#fff;border:0}
 .prio-list{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
-.week-item{display:flex;justify-content:space-between;align-items:center;padding:11px 2px;border-bottom:1px solid var(--line)}
+.week-item{
+  display:flex;justify-content:space-between;align-items:center;padding:12px 8px;
+  border-bottom:1px solid var(--line);border-radius:12px;cursor:pointer;
+  transition:background .15s ease,transform .1s ease;
+}
+.week-item:hover{background:rgba(255,255,255,.04)}
+.week-item:active{transform:scale(.99)}
 .week-item:last-child{border:0}
 .today-tag{background:linear-gradient(135deg,#ff4d5b,var(--red-2));color:#fff;font-size:10.5px;font-weight:800;padding:4px 10px;border-radius:999px}
 .rest-tag{background:var(--surface-2);color:var(--muted);font-size:10.5px;font-weight:700;padding:4px 10px;border-radius:999px;border:1px solid var(--line)}
@@ -545,7 +551,7 @@ function renderDash(){
   const last=sortSessionsDesc(db.sessions)[0];
   document.getElementById('statTonnage').textContent=last?fmt(total(last))+' kg':'—';
   const today=todayDayName();
-  document.getElementById('week').innerHTML=DAYS.map(d=>`<div class="week-item"><div><b>${esc(d[0])}</b><div class="muted">${esc(d[1])}</div></div>${d[0]===today?'<span class="today-tag">Aujourd\'hui</span>':(d[1]==='Repos'?'<span class="rest-tag">Repos</span>':'')}</div>`).join('');
+  document.getElementById('week').innerHTML=DAYS.map(d=>`<div class="week-item" role="button" tabindex="0" onclick="startSessionForDay('${esc(d[0])}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();startSessionForDay('${esc(d[0])}')}"><div><b>${esc(d[0])}</b><div class="muted">${esc(d[1])}</div></div>${d[0]===today?'<span class="today-tag">Aujourd\'hui</span>':(d[1]==='Repos'?'<span class="rest-tag">Repos</span>':'')}</div>`).join('');
   document.getElementById('lastSession').innerHTML=last
     ?`<b>${fmtDate(last.date)} • ${esc(last.day)}</b><p class="red" style="margin-top:4px;font-weight:800">${fmt(total(last))} kg au total • ${repsTotal(last)} rép.</p>${last.feeling?`<div class="tiny">Ressenti : ${esc(last.feeling)}</div>`:''}`
     :'Aucune séance enregistrée.';
@@ -575,6 +581,35 @@ function startNewSession(){
   document.getElementById('feeling').value='';
   document.getElementById('sessionNotes').value='';
   buildForm([]);show('log');
+}
+
+function startSessionForDay(dayName){
+  const prev=sortSessionsDesc(db.sessions).find(s=>s.day===dayName);
+  editingId=null;clearDraft();
+  document.getElementById('logTitle').textContent='Nouvelle séance • '+dayName;
+  document.getElementById('editBanner').classList.remove('active');
+  document.getElementById('sessionDate').value=dateToday();
+  document.getElementById('daySelect').value=dayName;
+  document.getElementById('feeling').value='';
+  document.getElementById('sessionNotes').value='';
+  if(prev&&Array.isArray(prev.exercises)&&prev.exercises.length){
+    const cloned=prev.exercises.map(e=>({
+      name:e.name,
+      weight:e.weight,
+      perSide:e.perSide,
+      muscles:e.muscles,
+      target:e.target,
+      notes:e.notes,
+      sets:(e.sets||[]).map(s=>({reps:'',rir:s.rir??'',rest:s.rest||'',quality:s.quality||'Propre'}))
+    }));
+    buildForm(cloned);
+    toast('Séance '+dayName+' chargée');
+  }else{
+    buildForm([]);
+    toast('Séance '+dayName+' prête');
+  }
+  saveDraft();
+  show('log');
 }
 
 function editSession(id){
