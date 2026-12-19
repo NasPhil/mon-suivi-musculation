@@ -138,6 +138,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--red)}
 }
 .exhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
 .exnum{font-size:11px;font-weight:900;color:var(--red);text-transform:uppercase;letter-spacing:.9px}
+.step-row{display:flex;gap:6px;margin-top:6px}
+.step-btn{min-height:36px;padding:6px 10px;font-size:13px;border-radius:11px;box-shadow:none}
 .sets{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:8px}
 .sets label{font-size:10px;margin:0 0 3px;text-align:center}
 .sets input,.sets select{padding:9px 4px;text-align:center;font-size:14px;font-variant-numeric:tabular-nums}
@@ -226,7 +228,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--red)}
       <h2>Dernière séance</h2>
       <div id="lastSession" class="muted">Aucune séance enregistrée.</div>
       <div class="buttonrow">
-        <button type="button" onclick="startNewSession()">＋ Démarrer une séance</button>
+        <button type="button" onclick="startSessionForDay(todayDayName())">＋ Démarrer la séance du jour</button>
       </div>
     </div>
 
@@ -258,7 +260,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--red)}
     <div class="card">
       <div class="row">
         <div><label>Date</label><input id="sessionDate" type="date"></div>
-        <div><label>Jour d'entraînement</label><select id="daySelect"></select></div>
+        <div><label>Jour d'entraînement</label><select id="daySelect" onchange="onDaySelectChange()"></select></div>
       </div>
       <label>Ressenti général</label><input id="feeling" placeholder="Énergie, congestion, récupération…">
       <label>Notes de séance</label><textarea id="sessionNotes" rows="2" placeholder="Remarques, sensations…"></textarea>
@@ -362,7 +364,50 @@ const DAYS=[
   ['Dimanche','Jambes B / Pectoraux B']
 ];
 
-let db=loadDB(),editingId=null,savingSession=false,chartMetric='weight',activeChartRows=[];
+const PROGRAM_TEMPLATES={
+  Lundi:[
+    {name:'Pull-over barre coudée',weight:24.8,perSide:false,muscles:'Dos largeur',target:'2 × 15–20 • RIR 2 • 2 min',notes:'',sets:[{reps:15,rir:3,rest:'2 min',quality:'Propre'},{reps:15,rir:2,rest:'2 min',quality:'Propre'}]},
+    {name:'Tirage vertical prise neutre',weight:62.55,perSide:false,muscles:'Dos largeur',target:'3 × 10–12 • RIR 1–2 • 2 min',notes:'',sets:[{reps:13,rir:2,rest:'2 min',quality:'Propre'},{reps:13,rir:1,rest:'2 min',quality:'Propre'},{reps:13,rir:0,rest:'2 min',quality:'Triche'}]},
+    {name:'Incline Chest Press',weight:45,perSide:true,muscles:'Pectoraux',target:'2 × 8–10 • RIR 1–2 • 2–3 min',notes:'Réglage : 5 visible',sets:[{reps:10,rir:0,rest:'2–3 min',quality:'Propre'},{reps:10,rir:0,rest:'2–3 min',quality:'Propre'}]},
+    {name:'Pec Fly',weight:86,perSide:false,muscles:'Pectoraux',target:'1 × 10–12 • RIR 1–2 • 2 min',notes:'',sets:[{reps:11,rir:0,rest:'2 min',quality:'Propre'}]},
+    {name:'Abdominaux à la poulie',weight:31.5,perSide:false,muscles:'Abdominaux',target:'2 × 10–15 • RIR 2–3 • 2 min',notes:'',sets:[{reps:12,rir:1,rest:'2 min',quality:'Propre'},{reps:12,rir:1,rest:'2 min',quality:'Propre'}]}
+  ],
+  Mardi:[
+    {name:'Élévations latérales à la poulie',weight:5.75,perSide:false,muscles:'Épaules',target:'2 × 12–15 • RIR 1 • 2 min',notes:'Réglage : broche 4 dans le trou',sets:[{reps:13,rir:2,rest:'2 min',quality:'Propre'},{reps:15,rir:1,rest:'2 min',quality:'Propre'}]},
+    {name:'Shoulder Press machine',weight:30,perSide:true,muscles:'Épaules',target:'2 × 8–12 • RIR 1–2 • 3 min',notes:'Réglage : position 4 visible',sets:[{reps:12,rir:1,rest:'3 min',quality:'Propre'},{reps:12,rir:0,rest:'3 min',quality:'Propre'}]},
+    {name:'Curl incliné haltères',weight:10,perSide:true,muscles:'Biceps',target:'2 × 10–12 • RIR 1–2 • 2 min',notes:'Charge par haltère',sets:[{reps:12,rir:2,rest:'2 min',quality:'Propre'},{reps:12,rir:1,rest:'2 min',quality:'Propre'}]},
+    {name:'Curl marteau haltères',weight:16,perSide:true,muscles:'Biceps / Avant-bras',target:'1 × 10–12 • RIR 1–2 • 2 min',notes:'Charge par haltère',sets:[{reps:12,rir:2,rest:'2 min',quality:'Propre'}]},
+    {name:'Extension triceps à la poulie – barre EZ',weight:22.5,perSide:false,muscles:'Triceps',target:'2 × 10–15 • RIR 1–2 • 2 min',notes:'',sets:[{reps:15,rir:1,rest:'2 min',quality:'Propre'},{reps:15,rir:0,rest:'2 min',quality:'Propre'}]},
+    {name:'Extension triceps devant à la poulie – barre EZ',weight:22.5,perSide:false,muscles:'Triceps',target:'2 × 12–15 • RIR 1–2 • 2 min',notes:'',sets:[{reps:15,rir:2,rest:'2 min',quality:'Propre'},{reps:15,rir:2,rest:'2 min',quality:'Propre'}]}
+  ],
+  Jeudi:[
+    {name:'Hip Thrust',weight:35,perSide:false,muscles:'Fessiers / Ischios',target:'2 × 10–12 • RIR 1–2 • 2 min',notes:'',sets:[{reps:10,rir:1.5,rest:'2 min',quality:'Propre'},{reps:10,rir:1.5,rest:'2 min',quality:'Propre'}]},
+    {name:'Leg Curl',weight:59,perSide:false,muscles:'Ischios',target:'2 × 10–12 • RIR 1–2 • 2 min',notes:'',sets:[{reps:10,rir:1.5,rest:'2 min',quality:'Propre'},{reps:10,rir:1.5,rest:'2 min',quality:'Propre'}]},
+    {name:'Leg Extension',weight:59,perSide:false,muscles:'Quadriceps',target:'2 × 10–12 • RIR 1–2 • 2 min',notes:'',sets:[{reps:10,rir:1.5,rest:'2 min',quality:'Propre'},{reps:10,rir:1.5,rest:'2 min',quality:'Propre'}]},
+    {name:'Adducteurs',weight:52,perSide:false,muscles:'Adducteurs',target:'2 × 10–12 • RIR 1–2 • 2 min',notes:'',sets:[{reps:10,rir:1.5,rest:'2 min',quality:'Propre'},{reps:10,rir:1.5,rest:'2 min',quality:'Propre'}]},
+    {name:'Abducteurs',weight:59,perSide:false,muscles:'Abducteurs',target:'2 × 10–12 • RIR 1–2 • 2 min',notes:'',sets:[{reps:10,rir:1.5,rest:'2 min',quality:'Propre'},{reps:10,rir:1.5,rest:'2 min',quality:'Propre'}]},
+    {name:'Mollets machine',weight:80.1,perSide:false,muscles:'Mollets',target:'2 × 10–12 • RIR 1–2 • 2 min',notes:'',sets:[{reps:10,rir:1.5,rest:'2 min',quality:'Propre'},{reps:10,rir:1.5,rest:'2 min',quality:'Propre'}]}
+  ],
+  Vendredi:[
+    {name:'Tirage vertical prise neutre',weight:62.55,perSide:false,muscles:'Dos largeur',target:'2 × 10–12 • RIR 1–2 • 2 min',notes:'',sets:[{reps:10,rir:1.5,rest:'2 min',quality:'Propre'},{reps:10,rir:1.5,rest:'2 min',quality:'Propre'}]},
+    {name:'Rowing machine biset',weight:47.5,perSide:false,muscles:'Dos',target:'2 × 10–12 • RIR 1–2 • 3 min',notes:'Réglage : buste 2 / siège 4 • Coudes proches du corps',sets:[{reps:10,rir:1.5,rest:'3 min',quality:'Propre'},{reps:10,rir:1.5,rest:'3 min',quality:'Propre'}]},
+    {name:'Élévations latérales à la poulie',weight:5.75,perSide:false,muscles:'Épaules',target:'2 × 12–15 • RIR 1 • 2 min',notes:'',sets:[{reps:12,rir:1,rest:'2 min',quality:'Propre'},{reps:12,rir:1,rest:'2 min',quality:'Propre'}]},
+    {name:'Oiseau machine ou poulie',weight:0,perSide:false,muscles:'Épaules postérieures',target:'2 × 12–15 • RIR 1–2 • 2 min',notes:'Charge à déterminer selon la machine',sets:[{reps:12,rir:1.5,rest:'2 min',quality:'Propre'},{reps:12,rir:1.5,rest:'2 min',quality:'Propre'}]},
+    {name:'Curl biceps machine',weight:32,perSide:false,muscles:'Biceps',target:'2 × 8–12 • RIR 1–2 • 2 min',notes:'Charge de référence : adapter si nécessaire',sets:[{reps:8,rir:1.5,rest:'2 min',quality:'Propre'},{reps:8,rir:1.5,rest:'2 min',quality:'Propre'}]},
+    {name:'Dips machine',weight:64,perSide:false,muscles:'Triceps / Pectoraux',target:'2 × 10–12 • RIR 1–2 • 2 min',notes:'Réglage : siège 5 visible',sets:[{reps:10,rir:1.5,rest:'2 min',quality:'Propre'},{reps:10,rir:1.5,rest:'2 min',quality:'Propre'}]}
+  ],
+  Dimanche:[
+    {name:'Hip Thrust',weight:35,perSide:false,muscles:'Fessiers / Ischios',target:'2 × 10–12 • RIR 1–2 • 2 min',notes:'',sets:[{reps:10,rir:1.5,rest:'2 min',quality:'Propre'},{reps:10,rir:1.5,rest:'2 min',quality:'Propre'}]},
+    {name:'Leg Extension',weight:59,perSide:false,muscles:'Quadriceps',target:'2 × 10–12 • RIR 1–2 • 2 min',notes:'',sets:[{reps:10,rir:1.5,rest:'2 min',quality:'Propre'},{reps:10,rir:1.5,rest:'2 min',quality:'Propre'}]},
+    {name:'Leg Curl',weight:59,perSide:false,muscles:'Ischios',target:'2 × 10–12 • RIR 1–2 • 2 min',notes:'',sets:[{reps:10,rir:1.5,rest:'2 min',quality:'Propre'},{reps:10,rir:1.5,rest:'2 min',quality:'Propre'}]},
+    {name:'Mollets machine',weight:80.1,perSide:false,muscles:'Mollets',target:'2 × 10–12 • RIR 1–2 • 2 min',notes:'',sets:[{reps:10,rir:1.5,rest:'2 min',quality:'Propre'},{reps:10,rir:1.5,rest:'2 min',quality:'Propre'}]},
+    {name:'Incline Chest Press',weight:45,perSide:true,muscles:'Pectoraux',target:'2 × 8–10 • RIR 1–2 • 2–3 min',notes:'Charge par côté',sets:[{reps:8,rir:1.5,rest:'2–3 min',quality:'Propre'},{reps:8,rir:1.5,rest:'2–3 min',quality:'Propre'}]},
+    {name:'Pec Fly',weight:79,perSide:false,muscles:'Pectoraux',target:'1 × 12–15 • RIR 1–2 • 2 min',notes:'',sets:[{reps:12,rir:1.5,rest:'2 min',quality:'Propre'}]},
+    {name:'Abdominaux à la poulie',weight:31.5,perSide:false,muscles:'Abdominaux',target:'2 × 10–15 • RIR 2–3 • 2 min',notes:'',sets:[{reps:10,rir:2.5,rest:'2 min',quality:'Propre'},{reps:10,rir:2.5,rest:'2 min',quality:'Propre'}]}
+  ]
+};
+
+let db=loadDB(),editingId=null,savingSession=false,chartMetric='weight',activeChartRows=[],draftTimer=null;
 
 function norm(s){
   return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
@@ -408,7 +453,12 @@ function normalizeDB(p){
       })):[]
     })).filter(e=>e.name&&e.sets.length):[]
   }));
-  return{sessions};
+  const meta={};
+  if(p&&!Array.isArray(p)){
+    if(Array.isArray(p.interruptions))meta.interruptions=p.interruptions;
+    if(p.recovery&&typeof p.recovery==='object')meta.recovery=p.recovery;
+  }
+  return Object.assign({sessions},meta);
 }
 
 function loadDB(){
@@ -467,7 +517,13 @@ function saveDraft(){
   }catch(_){}
 }
 
+function scheduleSaveDraft(){
+  clearTimeout(draftTimer);
+  draftTimer=setTimeout(saveDraft,250);
+}
+
 function clearDraft(){
+  clearTimeout(draftTimer);
   try{localStorage.removeItem(DRAFT_KEY)}catch(_){}
   updateDraftPill();
 }
@@ -477,7 +533,7 @@ function restoreDraftIfAny(){
     const raw=localStorage.getItem(DRAFT_KEY);
     if(!raw)return;
     const d=JSON.parse(raw);
-    if(!d||!Array.isArray(d.exercises))return;
+    if(!d||!Array.isArray(d.exercises)||!d.exercises.length)return;
     editingId=d.editingId||null;
     document.getElementById('editBanner').classList.toggle('active',Boolean(editingId));
     document.getElementById('logTitle').textContent=editingId?'Modifier la séance':'Nouvelle séance (brouillon)';
@@ -531,7 +587,7 @@ function show(id){
 function openLogTab(){
   if(document.getElementById('log')?.classList.contains('active')){show('log');return}
   try{if(localStorage.getItem(DRAFT_KEY)){show('log');return}}catch(_){}
-  startNewSession();
+  startSessionForDay(todayDayName());
 }
 
 function init(){
@@ -539,11 +595,24 @@ function init(){
   document.getElementById('daySelect').innerHTML=DAYS.map(d=>`<option value="${esc(d[0])}">${esc(d[0])} — ${esc(d[1])}</option>`).join('');
   document.getElementById('daySelect').value=todayDayName();
   document.getElementById('dayFilter').innerHTML='<option value="">Tous</option>'+DAYS.map(d=>`<option>${esc(d[0])}</option>`).join('');
-  refreshFilters();renderDash();renderHistory();renderProgram();buildForm([]);
+
+  const weekEl=document.getElementById('week');
+  weekEl.addEventListener('click',ev=>{
+    const item=ev.target.closest('.week-item[data-day]');
+    if(item)startSessionForDay(item.dataset.day);
+  });
+  weekEl.addEventListener('keydown',ev=>{
+    if(ev.key!=='Enter'&&ev.key!==' ')return;
+    const item=ev.target.closest('.week-item[data-day]');
+    if(item){ev.preventDefault();startSessionForDay(item.dataset.day)}
+  });
+
+  refreshFilters();renderDash();renderHistory();renderProgram();buildForm(buildDayExercises(todayDayName()));
   restoreDraftIfAny();
   updateDraftPill();
-  document.getElementById('log').addEventListener('input',saveDraft);
-  document.getElementById('log').addEventListener('change',saveDraft);
+  const logEl=document.getElementById('log');
+  logEl.addEventListener('input',scheduleSaveDraft);
+  logEl.addEventListener('change',saveDraft);
 }
 
 function renderDash(){
@@ -551,7 +620,7 @@ function renderDash(){
   const last=sortSessionsDesc(db.sessions)[0];
   document.getElementById('statTonnage').textContent=last?fmt(total(last))+' kg':'—';
   const today=todayDayName();
-  document.getElementById('week').innerHTML=DAYS.map(d=>`<div class="week-item" role="button" tabindex="0" onclick="startSessionForDay('${esc(d[0])}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();startSessionForDay('${esc(d[0])}')}"><div><b>${esc(d[0])}</b><div class="muted">${esc(d[1])}</div></div>${d[0]===today?'<span class="today-tag">Aujourd\'hui</span>':(d[1]==='Repos'?'<span class="rest-tag">Repos</span>':'')}</div>`).join('');
+  document.getElementById('week').innerHTML=DAYS.map(d=>`<div class="week-item" data-day="${esc(d[0])}" role="button" tabindex="0"><div><b>${esc(d[0])}</b><div class="muted">${esc(d[1])}</div></div>${d[0]===today?'<span class="today-tag">Aujourd\'hui</span>':(d[1]==='Repos'?'<span class="rest-tag">Repos</span>':'')}</div>`).join('');
   document.getElementById('lastSession').innerHTML=last
     ?`<b>${fmtDate(last.date)} • ${esc(last.day)}</b><p class="red" style="margin-top:4px;font-weight:800">${fmt(total(last))} kg au total • ${repsTotal(last)} rép.</p>${last.feeling?`<div class="tiny">Ressenti : ${esc(last.feeling)}</div>`:''}`
     :'Aucune séance enregistrée.';
@@ -572,19 +641,37 @@ function refreshFilters(){
   }
 }
 
-function startNewSession(){
-  editingId=null;clearDraft();
-  document.getElementById('logTitle').textContent='Nouvelle séance';
-  document.getElementById('editBanner').classList.remove('active');
-  document.getElementById('sessionDate').value=dateToday();
-  document.getElementById('daySelect').value=todayDayName();
-  document.getElementById('feeling').value='';
-  document.getElementById('sessionNotes').value='';
-  buildForm([]);show('log');
+function buildDayExercises(dayName){
+  const tpl=PROGRAM_TEMPLATES[dayName];
+  const prev=sortSessionsDesc(db.sessions).find(s=>s.day===dayName);
+  if(tpl){
+    return tpl.map(t=>{
+      const match=prev?.exercises?.find(e=>norm(e.name)===norm(t.name));
+      return{
+        name:t.name,
+        weight:match?match.weight:t.weight,
+        perSide:match?match.perSide:t.perSide,
+        muscles:t.muscles,
+        target:t.target,
+        notes:match?.notes||t.notes,
+        sets:t.sets.map((s,idx)=>{
+          const ms=match?.sets?.[idx];
+          return{reps:ms?ms.reps:s.reps,rir:ms?ms.rir:s.rir,rest:ms?.rest||s.rest,quality:ms?.quality||s.quality}
+        })
+      };
+    });
+  }
+  if(prev&&Array.isArray(prev.exercises)&&prev.exercises.length){
+    return prev.exercises.map(e=>({name:e.name,weight:e.weight,perSide:e.perSide,muscles:e.muscles,target:e.target,notes:e.notes,sets:(e.sets||[]).map(s=>({reps:s.reps,rir:s.rir,rest:s.rest,quality:s.quality||'Propre'}))}));
+  }
+  return[];
 }
 
 function startSessionForDay(dayName){
-  const prev=sortSessionsDesc(db.sessions).find(s=>s.day===dayName);
+  if(!dayName)dayName=todayDayName();
+  if(dayName==='Mercredi'||dayName==='Samedi'){
+    toast(dayName+' : jour de repos (séance ouverte quand même)');
+  }
   editingId=null;clearDraft();
   document.getElementById('logTitle').textContent='Nouvelle séance • '+dayName;
   document.getElementById('editBanner').classList.remove('active');
@@ -592,25 +679,22 @@ function startSessionForDay(dayName){
   document.getElementById('daySelect').value=dayName;
   document.getElementById('feeling').value='';
   document.getElementById('sessionNotes').value='';
-  if(prev&&Array.isArray(prev.exercises)&&prev.exercises.length){
-    const cloned=prev.exercises.map(e=>({
-      name:e.name,
-      weight:e.weight,
-      perSide:e.perSide,
-      muscles:e.muscles,
-      target:e.target,
-      notes:e.notes,
-      sets:(e.sets||[]).map(s=>({reps:'',rir:s.rir??'',rest:s.rest||'',quality:s.quality||'Propre'}))
-    }));
-    buildForm(cloned);
-    toast('Séance '+dayName+' chargée');
-  }else{
-    buildForm([]);
-    toast('Séance '+dayName+' prête');
-  }
+  const items=buildDayExercises(dayName);
+  buildForm(items);
   saveDraft();
   show('log');
+  toast('Séance '+dayName+' chargée');
 }
+
+function onDaySelectChange(){
+  if(editingId)return;
+  const dayName=document.getElementById('daySelect').value;
+  document.getElementById('logTitle').textContent='Nouvelle séance • '+dayName;
+  buildForm(buildDayExercises(dayName));
+  saveDraft();
+}
+
+function startNewSession(){startSessionForDay(todayDayName())}
 
 function editSession(id){
   const s=db.sessions.find(x=>x.id===id);if(!s)return;
@@ -658,6 +742,22 @@ function previousExercise(name){
 
 function getExerciseElById(id){return document.getElementById('ex_card_'+id)||document.querySelector(`[data-id="${CSS.escape(id)}"]`)}
 
+function stepWeight(id,delta){
+  const el=getExerciseElById(id);if(!el)return;
+  const inp=el.querySelector('.weight');
+  const next=Math.max(0,Number(((Number(inp.value)||0)+delta).toFixed(2)));
+  inp.value=next;
+  saveDraft();
+}
+
+function stepSetReps(id,idx,delta){
+  const el=getExerciseElById(id);if(!el)return;
+  const repsInputs=[...el.querySelectorAll('.sets .reps')];
+  const inp=repsInputs[idx];if(!inp)return;
+  inp.value=Math.max(0,(parseInt(inp.value,10)||0)+delta);
+  saveDraft();
+}
+
 function addExercise(e={}){
   const host=document.getElementById('exerciseList');
   const id='ex_'+Math.random().toString(36).slice(2,9);
@@ -673,11 +773,18 @@ function addExercise(e={}){
     <input class="ename" value="${esc(e.name||'')}" placeholder="Ex. Élévations latérales poulie" oninput="showPrevious(this)">
     <div class="previous"></div>
     <div class="row">
-      <div><label>Charge (kg)</label><input class="weight" type="number" inputmode="decimal" step=".25" min="0" value="${e.weight??''}" placeholder="0"></div>
+      <div>
+        <label>Charge (kg)</label>
+        <input class="weight" type="number" inputmode="decimal" step=".25" min="0" value="${e.weight??''}" placeholder="0">
+        <div class="step-row">
+          <button type="button" class="secondary step-btn" onclick="stepWeight('${id}',-1)">−1</button>
+          <button type="button" class="secondary step-btn" onclick="stepWeight('${id}',1)">+1</button>
+        </div>
+      </div>
       <div><label>Par côté ?</label><select class="perside"><option value="false" ${e.perSide?'':'selected'}>Non</option><option value="true" ${e.perSide?'selected':''}>Oui (×2)</option></select></div>
     </div>
     <div class="tiny" style="margin-top:8px">Séries (répétitions • RIR • repos • qualité)</div>
-    <div class="sethost">${sets.map(setHTML).join('')}</div>
+    <div class="sethost">${sets.map((s,i)=>setHTML(s,id,i)).join('')}</div>
     <button type="button" class="secondary small-btn" style="margin-top:8px" onclick="addSet('${id}')">＋ Ajouter une série</button>
     <label>Muscles</label><input class="muscles" value="${esc(e.muscles||'')}" placeholder="Ex. Deltoïde moyen">
     <label>Objectif / repos</label><input class="target" value="${esc(e.target||'')}" placeholder="Ex. 2 × 10–20 • 2 min">
@@ -695,16 +802,20 @@ function showPrevious(input){
   box.innerHTML=`<div class="compare"><b>Dernière fois • ${fmtDate(p.date)}</b><br>${fmt(e.weight)} kg ${e.perSide?'par côté':''} • ${(e.sets||[]).map(s=>s.reps).join(' / ')} rép. • RIR ${(e.sets||[]).map(s=>s.rir??'—').join(' / ')} • <span class="muted">${fmt(tonnage(e))} kg</span></div>`;
 }
 
-function setHTML(s={}){
+function setHTML(s={},exId='',idx=0){
+  const stepCtrl=exId?`<div class="step-row"><button type="button" class="secondary step-btn" onclick="stepSetReps('${exId}',${idx},-1)">−1</button><button type="button" class="secondary step-btn" onclick="stepSetReps('${exId}',${idx},1)">+1</button></div>`:'';
   return `<div class="sets">
-    <div><label>Rép.</label><input class="reps" type="number" inputmode="numeric" min="0" value="${s.reps??''}" placeholder="12"></div>
+    <div><label>Rép.</label><input class="reps" type="number" inputmode="numeric" min="0" value="${s.reps??''}" placeholder="12">${stepCtrl}</div>
     <div><label>RIR</label><input class="rir" type="number" inputmode="decimal" min="0" max="10" step=".5" value="${s.rir??''}" placeholder="1"></div>
     <div><label>Repos</label><input class="rest" value="${esc(s.rest||'')}" placeholder="90s"></div>
     <div><label>Qualité</label><select class="quality"><option ${!s.quality||s.quality==='Propre'?'selected':''}>Propre</option><option ${s.quality==='Triche'?'selected':''}>Triche</option><option ${s.quality==='Avec aide'||s.quality==='Aide'?'selected':''}>Avec aide</option></select></div>
   </div>`;
 }
 
-function addSet(id){const el=getExerciseElById(id);const h=el?el.querySelector('.sethost'):null;if(h){h.insertAdjacentHTML('beforeend',setHTML({}));saveDraft()}}
+function addSet(id){
+  const el=getExerciseElById(id);const h=el?el.querySelector('.sethost'):null;
+  if(h){const idx=h.querySelectorAll('.sets').length;h.insertAdjacentHTML('beforeend',setHTML({},id,idx));saveDraft()}
+}
 
 function collect(){
   const exercises=[...document.querySelectorAll('#exerciseList .exercise')].map(el=>{
@@ -769,7 +880,11 @@ function renderHistory(){
 }
 
 function renderProgram(){
-  document.getElementById('programDetails').innerHTML=DAYS.map(d=>`<div class="session-item"><b>${esc(d[0])}</b><div class="muted">${esc(d[1])}</div></div>`).join('');
+  document.getElementById('programDetails').innerHTML=DAYS.map(d=>{
+    const exs=PROGRAM_TEMPLATES[d[0]];
+    const detail=exs?exs.map((e,i)=>`${i+1}. ${esc(e.name)} (${fmt(e.weight)} kg${e.perSide?'/côté':''})`).join(' • '):esc(d[1]);
+    return `<div class="session-item"><b>${esc(d[0])}</b><div class="muted">${esc(d[1])}</div><div class="tiny" style="margin-top:4px">${detail}</div></div>`;
+  }).join('');
 }
 
 function setChartMetric(m){chartMetric=m;renderAnalysis()}
@@ -865,8 +980,18 @@ function importData(){
         `<p>Le fichier contient <b>${normalized.sessions.length} séance(s)</b>.</p><p class="tiny">Choisis de <b>fusionner</b> ou de <b>remplacer</b> tes données actuelles.</p>`,
         [
           {label:'Annuler',cls:'secondary'},
-          {label:'Fusionner',cls:'gold-btn',onClick:()=>{db={sessions:mergeSessions(db.sessions,normalized.sessions)};persist();refreshFilters();renderDash();renderHistory();renderAnalysis();toast('Fusion réussie')}},
-          {label:'Remplacer',cls:'danger',onClick:()=>{db=normalized;persist();refreshFilters();renderDash();renderHistory();renderAnalysis();toast('Import réussi')}}
+          {label:'Fusionner',cls:'gold-btn',onClick:()=>{
+            const merged=mergeSessions(db.sessions,normalized.sessions);
+            db=Object.assign({},db,normalized,{sessions:merged});
+            persist();refreshFilters();renderDash();renderHistory();renderAnalysis();toast('Fusion réussie');
+          }},
+          {label:'Remplacer',cls:'danger',onClick:()=>{
+            if(!normalized.sessions.length){
+              openModal('Sauvegarde vide','<p>Ce fichier ne contient aucune séance : le remplacement est bloqué.</p>',[{label:'OK',cls:'secondary'}]);
+              return;
+            }
+            db=normalized;persist();refreshFilters();renderDash();renderHistory();renderAnalysis();toast('Import réussi');
+          }}
         ]
       );
     }catch(_){openModal('Fichier invalide','<p>Le fichier sélectionné n\'est pas un JSON valide.</p>',[{label:'OK',cls:'secondary'}])}
