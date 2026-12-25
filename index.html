@@ -154,6 +154,14 @@ input,select,textarea{
   font-variant-numeric:tabular-nums;
 }
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--red)}
+.check-row{
+  display:flex;align-items:center;gap:10px;margin-top:12px;
+  padding:10px 12px;border-radius:14px;
+  background:rgba(255,202,100,.06);border:1px solid rgba(255,202,100,.22);
+  cursor:pointer;
+}
+.check-row input[type="checkbox"]{width:20px;height:20px;margin:0;accent-color:var(--gold);flex-shrink:0}
+.check-row span{font-size:13px;color:var(--txt);line-height:1.35}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .exercise{
   background:rgba(14,17,26,.86);border:1px solid var(--line);
@@ -289,6 +297,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--red)}
       <button type="button" class="secondary small-btn" onclick="cancelEdit()">Annuler</button>
     </div>
 
+    <div id="lastFullSessionReminder" class="card" style="display:none"></div>
+
     <div class="card">
       <div class="row">
         <div><label>Date</label><input id="sessionDate" type="date"></div>
@@ -296,6 +306,10 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--red)}
       </div>
       <label>Ressenti général</label><input id="feeling" placeholder="Énergie, congestion, récupération…">
       <label>Notes de séance</label><textarea id="sessionNotes" rows="2" placeholder="Remarques, sensations…"></textarea>
+      <label class="check-row" for="offProgram">
+        <input id="offProgram" type="checkbox">
+        <span><b>Séance hors programme / ajustée</b><br><span class="tiny">Exclue des alertes de stagnation et des records personnels.</span></span>
+      </label>
       <div class="tiny" style="margin-top:8px">Rappel : <b class="red">20 rép. propres</b> avant de monter la charge • Élévations latérales avant développé militaire machine.</div>
     </div>
 
@@ -377,6 +391,11 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--red)}
       <div class="card">
         <h2>Détection des stagnations</h2>
         <div id="stagnationAnalysis"></div>
+      </div>
+      <div class="card">
+        <h2>Historique des changements (charges & rép.)</h2>
+        <p class="tiny">Variations constatées d'une séance comparable à la suivante (hors séances marquées « hors programme »).</p>
+        <div id="changeHistoryAnalysis"></div>
       </div>
       <div class="card">
         <h2>Records personnels (données réelles)</h2>
@@ -522,6 +541,7 @@ function normalizeDB(p){
     day:typeof s.day==='string'&&s.day?s.day:DAYS[0][0],
     feeling:String(s.feeling||''),
     notes:String(s.notes||''),
+    offProgram:Boolean(s.offProgram),
     exercises:Array.isArray(s.exercises)?s.exercises.filter(e=>e&&typeof e==='object').map(e=>({
       name:String(e.name||'').trim(),
       weight:Math.max(0,Number(e.weight)||0),
@@ -593,9 +613,10 @@ function saveDraft(){
       day:document.getElementById('daySelect')?.value||todayDayName(),
       feeling:document.getElementById('feeling')?.value||'',
       notes:document.getElementById('sessionNotes')?.value||'',
+      offProgram:Boolean(document.getElementById('offProgram')?.checked),
       exercises
     };
-    const hasContent=Boolean(d.feeling.trim()||d.notes.trim()||d.exercises.some(e=>e.name.trim()||e.weight!==''||e.sets.some(s=>s.reps!=='')));
+    const hasContent=Boolean(d.feeling.trim()||d.notes.trim()||d.offProgram||d.exercises.some(e=>e.name.trim()||e.weight!==''||e.sets.some(s=>s.reps!=='')));
     if(hasContent)localStorage.setItem(DRAFT_KEY,JSON.stringify(d));
     updateDraftPill();
   }catch(_){}
@@ -625,7 +646,9 @@ function restoreDraftIfAny(){
     if(d.day)document.getElementById('daySelect').value=d.day;
     document.getElementById('feeling').value=d.feeling||'';
     document.getElementById('sessionNotes').value=d.notes||'';
+    document.getElementById('offProgram').checked=Boolean(d.offProgram);
     buildForm(d.exercises);
+    renderLastFullSessionReminder();
     updateDraftPill();
   }catch(_){}
 }
@@ -660,7 +683,7 @@ function total(s){return(s.exercises||[]).reduce((a,e)=>a+tonnage(e),0)}
 function repsTotal(s){return(s.exercises||[]).reduce((a,e)=>a+(e.sets||[]).reduce((b,x)=>b+Number(x.reps||0),0),0)}
 function setsTotal(s){return(s.exercises||[]).reduce((a,e)=>a+(e.sets||[]).length,0)}
 
-/* --- MOTEUR D'ANALYSE : RIR, SÉRIES, RECORDS, HEBDO, MUSCLES, STAGNATION --- */
+/* --- MOTEUR D'ANALYSE : RIR, DOUBLE PROGRESSION, SÉRIES, RECORDS, HEBDO, MUSCLES, STAGNATION --- */
 function estRepsToFailure(s){
   if(!s||s.rir===null||s.rir===undefined||s.rir==='')return null;
   const r=Number(s.rir);
@@ -668,14 +691,30 @@ function estRepsToFailure(s){
   return Number(s.reps||0)+r;
 }
 
-function getExerciseHistoryRows(name){
+function getExerciseHistoryRows(name,includeOffProgram=true){
   const nName=norm(name);
   if(!nName)return[];
-  return sortSessionsAsc(db.sessions).flatMap(s=>
-    (s.exercises||[])
-      .filter(e=>norm(e.name)===nName)
-      .map(e=>({sessionId:s.id,date:s.date,day:s.day,e}))
-  );
+  return sortSessionsAsc(db.sessions)
+    .filter(s=>includeOffProgram||!s.offProgram)
+    .flatMap(s=>
+      (s.exercises||[])
+        .filter(e=>norm(e.name)===nName)
+        .map(e=>({sessionId:s.id,date:s.date,day:s.day,offProgram:Boolean(s.offProgram),e}))
+    );
+}
+
+function hasDoubleProgressionRir(prevEx,currEx){
+  const pSets=prevEx?.sets||[];
+  const cSets=currEx?.sets||[];
+  const wPrev=Number(prevEx?.weight||0);
+  const wCurr=Number(currEx?.weight||0);
+  if(wCurr<wPrev)return false;
+  for(let i=0;i<Math.min(pSets.length,cSets.length);i++){
+    const p=pSets[i],c=cSets[i];
+    if(p.rir===null||p.rir===undefined||c.rir===null||c.rir===undefined)continue;
+    if(Number(c.reps||0)>=Number(p.reps||0)&&Number(c.rir)>Number(p.rir))return true;
+  }
+  return false;
 }
 
 function compareExerciseSeries(prevEx,currEx){
@@ -706,7 +745,9 @@ function compareExerciseSeries(prevEx,currEx){
     if(p&&c){
       const effPrev=(rirPrev!==null)?rPrev+rirPrev:rPrev;
       const effCurr=(rirCurr!==null)?rCurr+rirCurr:rCurr;
-      if(deltaWeight>0||deltaReps>0||(deltaWeight===0&&deltaReps===0&&effCurr>effPrev)){
+      if(deltaWeight===0&&deltaReps===0&&deltaRir!==null&&deltaRir>0){
+        status='Progression RIR';badgeCls='ok';
+      }else if(deltaWeight>0||deltaReps>0||(deltaWeight===0&&deltaReps===0&&effCurr>effPrev)){
         status='Progression';badgeCls='ok';
       }else if(deltaWeight<0||deltaReps<0||(deltaWeight===0&&deltaReps===0&&effCurr<effPrev)){
         status='Régression';badgeCls='warn';
@@ -759,6 +800,7 @@ function renderSeriesComparisonTable(prevDate,prevEx,currEx){
 function computePersonalRecords(){
   const map=new Map();
   for(const s of sortSessionsAsc(db.sessions)){
+    if(s.offProgram)continue;
     for(const e of (s.exercises||[])){
       const key=norm(e.name);
       if(!key)continue;
@@ -796,17 +838,53 @@ function computePersonalRecords(){
   return [...map.values()].sort((a,b)=>a.name.localeCompare(b.name,'fr'));
 }
 
+function computeChangeHistory(){
+  const events=[];
+  const names=new Map();
+  for(const s of db.sessions){
+    if(s.offProgram)continue;
+    for(const e of (s.exercises||[])){
+      const k=norm(e.name);
+      if(k&&!names.has(k))names.set(k,e.name);
+    }
+  }
+  for(const [,displayName] of names.entries()){
+    const rows=getExerciseHistoryRows(displayName,false);
+    for(let i=1;i<rows.length;i++){
+      const prev=rows[i-1],curr=rows[i];
+      const wPrev=Number(prev.e.weight||0),wCurr=Number(curr.e.weight||0);
+      const rPrev=(prev.e.sets||[]).map(x=>Number(x.reps||0)).join(' / ');
+      const rCurr=(curr.e.sets||[]).map(x=>Number(x.reps||0)).join(' / ');
+      const tPrev=tonnage(prev.e),tCurr=tonnage(curr.e);
+      if(wCurr!==wPrev||rCurr!==rPrev){
+        const kind=wCurr>wPrev?'Hausse charge':(wCurr<wPrev?'Baisse charge':'Répétitions');
+        const badge=wCurr>wPrev?'ok':(wCurr<wPrev?'warn':'sec');
+        events.push({
+          date:curr.date,
+          name:displayName,
+          kind,badge,
+          weightChange:`${fmt(wPrev)} → ${fmt(wCurr)} kg`,
+          repsChange:`${rPrev} → ${rCurr} rép.`,
+          deltaT:tCurr-tPrev
+        });
+      }
+    }
+  }
+  return events.sort((a,b)=>b.date.localeCompare(a.date)).slice(0,25);
+}
+
 function detectStagnations(){
   const names=new Map();
   for(const s of db.sessions){
+    if(s.offProgram)continue;
     for(const e of (s.exercises||[])){
       const k=norm(e.name);
       if(k&&!names.has(k))names.set(k,e.name);
     }
   }
   const results=[];
-  for(const [key,displayName] of names.entries()){
-    const rows=getExerciseHistoryRows(displayName);
+  for(const [,displayName] of names.entries()){
+    const rows=getExerciseHistoryRows(displayName,false);
     if(rows.length<2)continue;
     const last=rows[rows.length-1];
     const prev=rows[rows.length-2];
@@ -816,6 +894,7 @@ function detectStagnations(){
     const prevW=Number(prev.e.weight||0);
     const lastT=tonnage(last.e);
     const prevT=tonnage(prev.e);
+    const rirUp=hasDoubleProgressionRir(prev.e,last.e);
 
     let consecFlat=0;
     for(let i=rows.length-1;i>=1;i--){
@@ -824,7 +903,8 @@ function detectStagnations(){
       const sameT=Math.abs(tonnage(a.e)-tonnage(b.e))<0.01;
       const rA=(a.e.sets||[]).reduce((m,x)=>m+Number(x.reps||0),0);
       const rB=(b.e.sets||[]).reduce((m,x)=>m+Number(x.reps||0),0);
-      if(sameW&&sameT&&rA===rB)consecFlat++;
+      const sameRir=!hasDoubleProgressionRir(b.e,a.e);
+      if(sameW&&sameT&&rA===rB&&sameRir)consecFlat++;
       else break;
     }
 
@@ -835,15 +915,17 @@ function detectStagnations(){
     let badge='sec';
     let reason=`${rows.length} séances comparables • dernière charge ${fmt(lastW)} kg`;
 
-    if(lastW>prevW||lastT>prevT*1.02||lastMaxReps>prevMaxReps){
+    if(lastW>prevW||lastT>prevT*1.02||lastMaxReps>prevMaxReps||rirUp){
       status='Progression';badge='ok';
-      reason=`Hausse observée vs ${fmtDateShort(prev.date)} (${fmtSigned(lastT-prevT,' kg')} de tonnage)`;
+      reason=rirUp&&lastW===prevW&&lastMaxReps<=prevMaxReps
+        ?`Double progression RIR vs ${fmtDateShort(prev.date)}`
+        :`Hausse observée vs ${fmtDateShort(prev.date)} (${fmtSigned(lastT-prevT,' kg')} de tonnage)`;
     }else if(lastW<prevW&&lastMaxReps<=prevMaxReps){
       status='Régression à surveiller';badge='warn';
       reason=`Baisse de charge (${fmt(prevW)} → ${fmt(lastW)} kg) sans gain de répétitions`;
     }else if(consecFlat>=2){
       status='Stagnation possible';badge='warn';
-      reason=`${consecFlat} séances consécutives sans amélioration (charge, reps et tonnage stables)`;
+      reason=`${consecFlat} séances consécutives sans amélioration (charge, reps, RIR et tonnage stables)`;
     }else if(avgQualLast>avgQualPrev){
       status='Stabilité';badge='sec';
       reason=`Volume stable mais qualité d'exécution à surveiller`;
@@ -940,6 +1022,7 @@ function show(id){
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id));
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===id));
   if(id==='dashboard')renderDash();
+  if(id==='log')renderLastFullSessionReminder();
   if(id==='history')renderHistory();
   if(id==='analysis')renderAnalysis();
   if(id==='data')renderProgram();
@@ -979,11 +1062,23 @@ function init(){
   });
 
   refreshFilters();renderDash();renderHistory();renderProgram();buildForm(buildDayExercises(todayDayName()));
+  renderLastFullSessionReminder();
   restoreDraftIfAny();
   updateDraftPill();
   const logEl=document.getElementById('log');
   logEl.addEventListener('input',scheduleSaveDraft);
   logEl.addEventListener('change',saveDraft);
+}
+
+function renderLastFullSessionReminder(){
+  const box=document.getElementById('lastFullSessionReminder');
+  if(!box)return;
+  const last=sortSessionsDesc(db.sessions).find(s=>!editingId||s.id!==editingId);
+  if(!last){box.style.display='none';box.innerHTML='';return}
+  box.style.display='block';
+  box.innerHTML=`<h2>Dernière séance complète ${last.offProgram?'<span class="badge sec">Hors programme</span>':''}</h2>
+    <div class="tiny"><b>${fmtDate(last.date)} • ${esc(last.day)}</b> — <span class="red" style="font-weight:800">${fmt(total(last))} kg</span> • ${repsTotal(last)} rép. (${setsTotal(last)} séries)${last.feeling?` • Ressenti : ${esc(last.feeling)}`:''}</div>
+    ${last.notes?`<div class="tiny" style="margin-top:4px">Notes : ${esc(last.notes)}</div>`:''}`;
 }
 
 function renderDash(){
@@ -993,7 +1088,7 @@ function renderDash(){
   const today=todayDayName();
   document.getElementById('week').innerHTML=DAYS.map(d=>`<div class="week-item" data-day="${esc(d[0])}" role="button" tabindex="0"><div><b>${esc(d[0])}</b><div class="muted">${esc(d[1])}</div></div>${d[0]===today?'<span class="today-tag">Aujourd\'hui</span>':(d[1]==='Repos'?'<span class="rest-tag">Repos</span>':'')}</div>`).join('');
   document.getElementById('lastSession').innerHTML=last
-    ?`<b>${fmtDate(last.date)} • ${esc(last.day)}</b><p class="red" style="margin-top:4px;font-weight:800">${fmt(total(last))} kg au total • ${repsTotal(last)} rép.</p>${last.feeling?`<div class="tiny">Ressenti : ${esc(last.feeling)}</div>`:''}`
+    ?`<b>${fmtDate(last.date)} • ${esc(last.day)}</b> ${last.offProgram?'<span class="badge sec">Hors programme</span>':''}<p class="red" style="margin-top:4px;font-weight:800">${fmt(total(last))} kg au total • ${repsTotal(last)} rép.</p>${last.feeling?`<div class="tiny">Ressenti : ${esc(last.feeling)}</div>`:''}`
     :'Aucune séance enregistrée.';
 }
 
@@ -1014,7 +1109,8 @@ function refreshFilters(){
 
 function buildDayExercises(dayName){
   const tpl=PROGRAM_TEMPLATES[dayName];
-  const prev=sortSessionsDesc(db.sessions).find(s=>s.day===dayName);
+  const prev=sortSessionsDesc(db.sessions).find(s=>s.day===dayName&&!s.offProgram)
+    ||sortSessionsDesc(db.sessions).find(s=>s.day===dayName);
   if(tpl){
     return tpl.map(t=>{
       const match=prev?.exercises?.find(e=>norm(e.name)===norm(t.name));
@@ -1050,8 +1146,10 @@ function startSessionForDay(dayName){
   document.getElementById('daySelect').value=dayName;
   document.getElementById('feeling').value='';
   document.getElementById('sessionNotes').value='';
+  document.getElementById('offProgram').checked=false;
   const items=buildDayExercises(dayName);
   buildForm(items);
+  renderLastFullSessionReminder();
   saveDraft();
   show('log');
   toast('Séance '+dayName+' chargée');
@@ -1076,7 +1174,8 @@ function editSession(id){
   document.getElementById('daySelect').value=s.day;
   document.getElementById('feeling').value=s.feeling||'';
   document.getElementById('sessionNotes').value=s.notes||'';
-  buildForm(s.exercises||[]);saveDraft();show('log');toast('Modification activée');
+  document.getElementById('offProgram').checked=Boolean(s.offProgram);
+  buildForm(s.exercises||[]);renderLastFullSessionReminder();saveDraft();show('log');toast('Modification activée');
 }
 
 function cancelEdit(){clearDraft();startNewSession();show('history');toast('Modification annulée')}
@@ -1104,10 +1203,15 @@ function refreshExerciseNumbers(){
 function previousExercise(name){
   if(!name)return null;
   const nName=norm(name);
-  for(const s of sortSessionsDesc(db.sessions)){
-    if(editingId&&s.id===editingId)continue;
+  const candidates=sortSessionsDesc(db.sessions).filter(s=>!(editingId&&s.id===editingId));
+  for(const s of candidates){
+    if(s.offProgram)continue;
     const hit=(s.exercises||[]).find(e=>norm(e.name)===nName);
-    if(hit)return{date:s.date,exercise:hit};
+    if(hit)return{date:s.date,exercise:hit,offProgram:false};
+  }
+  for(const s of candidates){
+    const hit=(s.exercises||[]).find(e=>norm(e.name)===nName);
+    if(hit)return{date:s.date,exercise:hit,offProgram:true};
   }
   return null;
 }
@@ -1119,6 +1223,7 @@ function stepWeight(id,delta){
   const inp=el.querySelector('.weight');
   const next=Math.max(0,Number(((Number(inp.value)||0)+delta).toFixed(2)));
   inp.value=next;
+  refreshCardComparison(el);
   saveDraft();
 }
 
@@ -1150,8 +1255,10 @@ function refreshCardComparison(cardEl){
   const maxReps=Math.max(...currSets.map(x=>x.reps),0);
   const ruleBadge=maxReps>=20?'<span class="badge ok" style="margin-left:6px">Seuil 20 rép. atteint (validation manuelle)</span>':'';
   const currEx={weight:currWeight,perSide:currPerSide,sets:currSets};
+  const rirProg=hasDoubleProgressionRir(e,currEx)?'<span class="badge ok" style="margin-left:6px">Double progression RIR</span>':'';
+  const setupLine=e.notes?`<div class="tiny" style="margin-top:4px;color:var(--gold)">Dernier réglage / note : ${esc(e.notes)}</div>`:'';
   const seriesHtml=currSets.some(x=>x.reps>0)?renderSeriesComparisonTable(p.date,e,currEx):'';
-  box.innerHTML=`<div class="compare"><b>Dernière fois • ${fmtDate(p.date)}</b>${ruleBadge}<br>${fmt(e.weight)} kg ${e.perSide?'par côté':''} • ${(e.sets||[]).map(s=>s.reps).join(' / ')} rép. • RIR ${(e.sets||[]).map(s=>s.rir??'—').join(' / ')} • <span class="muted">${fmt(tonnage(e))} kg</span>${seriesHtml}</div>`;
+  box.innerHTML=`<div class="compare"><b>Dernière fois • ${fmtDate(p.date)}</b>${p.offProgram?' <span class="badge sec">Hors prog.</span>':''}${ruleBadge}${rirProg}<br>${fmt(e.weight)} kg ${e.perSide?'par côté':''} • ${(e.sets||[]).map(s=>s.reps).join(' / ')} rép. • RIR ${(e.sets||[]).map(s=>s.rir??'—').join(' / ')} • <span class="muted">${fmt(tonnage(e))} kg</span>${setupLine}${seriesHtml}</div>`;
 }
 
 function addExercise(e={}){
@@ -1184,7 +1291,7 @@ function addExercise(e={}){
     <button type="button" class="secondary small-btn" style="margin-top:8px" onclick="addSet('${id}')">＋ Ajouter une série</button>
     <label>Muscles</label><input class="muscles" value="${esc(e.muscles||'')}" placeholder="Ex. Deltoïde moyen">
     <label>Objectif / repos</label><input class="target" value="${esc(e.target||'')}" placeholder="Ex. 2 × 10–20 • 2 min">
-    <label>Notes exercice</label><input class="enotes" value="${esc(e.notes||'')}" placeholder="Amplitude, tempo, réglages…">`;
+    <label>Notes / réglages exercice</label><input class="enotes" value="${esc(e.notes||'')}" placeholder="Réglage siège/broche, amplitude, tempo…">`;
   host.appendChild(div);
   refreshExerciseNumbers();
   if(e.name)refreshCardComparison(div);
@@ -1229,6 +1336,7 @@ function collect(){
     day:document.getElementById('daySelect').value,
     feeling:document.getElementById('feeling').value.trim(),
     notes:document.getElementById('sessionNotes').value.trim(),
+    offProgram:Boolean(document.getElementById('offProgram').checked),
     exercises
   };
 }
@@ -1249,7 +1357,7 @@ function saveSession(){
       editingId=null;document.getElementById('editBanner').classList.remove('active');
     }else db.sessions.push(s);
     persist();clearDraft();refreshFilters();renderDash();renderHistory();renderAnalysis();
-    document.getElementById('feeling').value='';document.getElementById('sessionNotes').value='';buildForm([]);
+    document.getElementById('feeling').value='';document.getElementById('sessionNotes').value='';document.getElementById('offProgram').checked=false;buildForm([]);
     show(edit?'history':'dashboard');
     toast(edit?'Séance modifiée':'Séance enregistrée');
   }finally{savingSession=false;if(btn)btn.disabled=false}
@@ -1268,7 +1376,7 @@ function renderHistory(){
       const estLine=estList.length?` • <span class="gold">Est. échec : ${estList.map(v=>fmt(v)).join(' / ')} (estimation)</span>`:'';
       return `<p style="margin-top:9px"><b>${esc(e.name)}</b><br>${fmt(e.weight)} kg ${e.perSide?'(×2)':''} • ${(e.sets||[]).map(x=>x.reps).join(' / ')} rép. • RIR ${(e.sets||[]).map(x=>x.rir??'—').join(' / ')}<br><span class="tiny">Tonnage : ${fmt(tonnage(e))} kg${estLine}</span>${e.notes?`<br><span class="tiny">${esc(e.notes)}</span>`:''}</p>`;
     }).join('');
-    html+=`<div class="session-item"><div class="session-top"><div><b>${fmtDate(s.date)} • ${esc(s.day)}</b><div class="red" style="font-weight:800">${fmt(total(s))} kg</div></div><div class="session-actions"><button type="button" class="secondary" onclick="editSession('${esc(s.id)}')">Modifier</button><button type="button" class="danger" onclick="deleteSession('${esc(s.id)}')">Supprimer</button></div></div>${s.feeling?`<div class="tiny">Ressenti : ${esc(s.feeling)}</div>`:''}${s.notes?`<div class="tiny">Notes : ${esc(s.notes)}</div>`:''}${blocks}</div>`;
+    html+=`<div class="session-item"><div class="session-top"><div><b>${fmtDate(s.date)} • ${esc(s.day)}</b> ${s.offProgram?'<span class="badge sec">Hors programme</span>':''}<div class="red" style="font-weight:800">${fmt(total(s))} kg</div></div><div class="session-actions"><button type="button" class="secondary" onclick="editSession('${esc(s.id)}')">Modifier</button><button type="button" class="danger" onclick="deleteSession('${esc(s.id)}')">Supprimer</button></div></div>${s.feeling?`<div class="tiny">Ressenti : ${esc(s.feeling)}</div>`:''}${s.notes?`<div class="tiny">Notes : ${esc(s.notes)}</div>`:''}${blocks}</div>`;
   });
   document.getElementById('historyList').innerHTML=html||'<div class="empty">Aucune séance trouvée.</div>';
 }
@@ -1331,6 +1439,7 @@ function renderAnalysis(){
 
   const stagnations=detectStagnations();
   const records=computePersonalRecords();
+  const changes=computeChangeHistory();
   const weekly=computeWeeklyReports();
   const progCount=stagnations.filter(x=>x.status==='Progression').length;
   const stagCount=stagnations.filter(x=>x.status==='Stagnation possible'||x.status==='Régression à surveiller').length;
@@ -1358,28 +1467,30 @@ function renderAnalysis(){
     slot.innerHTML='';rirBox.innerHTML='';seriesBox.innerHTML='';
     document.getElementById('exerciseAnalysis').innerHTML='Choisis un exercice pour afficher son évolution.';
   }else{
-    const rows=getExerciseHistoryRows(chosen);
+    const rows=getExerciseHistoryRows(chosen,true);
     slot.innerHTML=rows.length?renderProgressChart(rows):'';
     if(rows.length){
       const last=rows[rows.length-1];
       const estVals=(last.e.sets||[]).map(x=>estRepsToFailure(x)).filter(v=>v!==null);
       const maxReps=Math.max(...(last.e.sets||[]).map(x=>Number(x.reps||0)),0);
       const stagItem=stagnations.find(x=>norm(x.name)===nChosen);
+      const rirProgBadge=rows.length>=2&&hasDoubleProgressionRir(rows[rows.length-2].e,last.e)?'<span class="badge ok" style="margin-left:6px">Double progression RIR</span>':'';
       rirBox.innerHTML=`<div class="compare">
         <b>Analyse RIR & effort (données réelles + estimation)</b>
         ${stagItem?`<span class="badge ${stagItem.badge}" style="margin-left:6px">${esc(stagItem.status)}</span>`:''}
         ${maxReps>=20?'<span class="badge ok" style="margin-left:6px">Seuil 20 rép. atteint</span>':''}
+        ${rirProgBadge}
         <br>RIR déclarés : ${(last.e.sets||[]).map(x=>x.rir??'—').join(' / ')}
         ${estVals.length?`<br><span class="gold">Rép. estimées avant échec (estimation) : ${estVals.map(v=>fmt(v)).join(' / ')}</span>`:'<br><span class="tiny">RIR non renseigné sur la dernière séance.</span>'}
       </div>`;
       seriesBox.innerHTML=rows.length>=2?renderSeriesComparisonTable(rows[rows.length-2].date,rows[rows.length-2].e,last.e):'';
     }else{rirBox.innerHTML='';seriesBox.innerHTML=''}
     const maxWeight=Math.max(...rows.map(r=>Number(r.e.weight)||0),1);
-    document.getElementById('exerciseAnalysis').innerHTML=rows.length?rows.slice().reverse().map(r=>`<div class="session-item"><b>${fmtDate(r.date)}</b><div>${fmt(r.e.weight)} kg ${r.e.perSide?'par côté':''} • ${(r.e.sets||[]).map(x=>x.reps).join(' / ')} répétitions</div><div class="tiny">RIR ${(r.e.sets||[]).map(x=>x.rir??'—').join(' / ')} • Tonnage ${fmt(tonnage(r.e))} kg</div><div class="barline"><span style="width:${Math.max(3,Number(r.e.weight)/maxWeight*100)}%"></span></div></div>`).join(''):'Aucune donnée pour cet exercice.';
+    document.getElementById('exerciseAnalysis').innerHTML=rows.length?rows.slice().reverse().map(r=>`<div class="session-item"><b>${fmtDate(r.date)}</b> ${r.offProgram?'<span class="badge sec">Hors programme</span>':''}<div>${fmt(r.e.weight)} kg ${r.e.perSide?'par côté':''} • ${(r.e.sets||[]).map(x=>x.reps).join(' / ')} répétitions</div><div class="tiny">RIR ${(r.e.sets||[]).map(x=>x.rir??'—').join(' / ')} • Tonnage ${fmt(tonnage(r.e))} kg</div><div class="barline"><span style="width:${Math.max(3,Number(r.e.weight)/maxWeight*100)}%"></span></div></div>`).join(''):'Aucune donnée pour cet exercice.';
   }
 
   const recent=sortSessionsDesc(all).slice(0,5);
-  document.getElementById('recentAnalysis').innerHTML=recent.length?recent.map(s=>`<div class="session-item"><b>${fmtDate(s.date)} • ${esc(s.day)}</b><div class="red">${fmt(total(s))} kg • ${repsTotal(s)} répétitions</div></div>`).join(''):'Aucune séance enregistrée.';
+  document.getElementById('recentAnalysis').innerHTML=recent.length?recent.map(s=>`<div class="session-item"><b>${fmtDate(s.date)} • ${esc(s.day)}</b> ${s.offProgram?'<span class="badge sec">Hors programme</span>':''}<div class="red">${fmt(total(s))} kg • ${repsTotal(s)} répétitions</div></div>`).join(''):'Aucune séance enregistrée.';
   const top=sortSessionsDesc(all).slice(0,7);
   const max=Math.max(...top.map(total),1);
   document.getElementById('tonnageAnalysis').innerHTML=top.length?top.map(s=>`<div class="tiny">${fmtDate(s.date)} • ${fmt(total(s))} kg</div><div class="barline"><span style="width:${Math.max(2,total(s)/max*100)}%"></span></div>`).join(''):'Aucune donnée.';
@@ -1411,6 +1522,13 @@ function renderAnalysis(){
       <div class="tiny">${esc(st.reason)}${st.rule20Ready?' • <b class="green">Seuil 20 rép. atteint</b>':''}</div>
     </div>
   `).join(''):'<div class="empty">Au moins 2 séances par exercice sont nécessaires pour évaluer les tendances.</div>';
+
+  document.getElementById('changeHistoryAnalysis').innerHTML=changes.length?changes.map(c=>`
+    <div class="session-item">
+      <div class="session-top"><b>${esc(c.name)}</b><span class="badge ${c.badge}">${esc(c.kind)}</span></div>
+      <div class="tiny">${fmtDate(c.date)} • Charge : <b>${esc(c.weightChange)}</b> • Rép. : <b>${esc(c.repsChange)}</b> (${fmtSigned(c.deltaT,' kg')})</div>
+    </div>
+  `).join(''):'<div class="empty">Aucun changement de charge ou de répétitions détecté.</div>';
 
   document.getElementById('recordsAnalysis').innerHTML=records.length?records.map(r=>`
     <div class="session-item">
