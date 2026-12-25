@@ -96,7 +96,7 @@ p{margin:0 0 8px;line-height:1.5}
   box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
 }
 .stat .tiny{font-size:11px;font-weight:750;text-transform:uppercase;letter-spacing:.45px}
-.stat b{display:block;font-size:25px;font-weight:900;letter-spacing:-.5px;margin-top:7px;font-variant-numeric:tabular-nums}
+.stat b{display:block;font-size:24px;font-weight:900;letter-spacing:-.5px;margin-top:7px;font-variant-numeric:tabular-nums}
 button{
   border:0;border-radius:16px;
   background:linear-gradient(135deg,#ff4d5b 0%,var(--red-2) 100%);
@@ -189,6 +189,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--red)}
 }
 .badge.sec{background:var(--gold-soft);color:var(--gold);border-color:rgba(255,202,100,.32)}
 .badge.prio{background:linear-gradient(135deg,#ff4d5b,var(--red-2));color:#fff;border:0}
+.badge.ok{background:var(--green-soft);color:var(--green);border-color:rgba(61,220,151,.35)}
+.badge.warn{background:rgba(255,155,70,.16);color:#ffb066;border-color:rgba(255,155,70,.35)}
 .prio-list{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .week-item{
   display:flex;justify-content:space-between;align-items:center;padding:11px 10px;
@@ -205,19 +207,27 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--red)}
   border-radius:14px;padding:10px 12px;margin-top:10px;font-size:12.5px;line-height:1.5;font-variant-numeric:tabular-nums;
 }
 .compare b{color:var(--red)}
+.series-table{width:100%;border-collapse:collapse;margin-top:8px;font-size:11.5px;font-variant-numeric:tabular-nums}
+.series-table th,.series-table td{padding:6px 5px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.series-table th{color:var(--gold);font-weight:750;font-size:10.5px;text-transform:uppercase}
+.series-table tr:last-child td{border-bottom:0}
 .barline{height:9px;background:rgba(255,255,255,.08);border-radius:999px;overflow:hidden;margin:6px 0 12px}
 .barline span{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--red-2),var(--red))}
 .barline.gold span{background:linear-gradient(90deg,#c98a1c,var(--gold))}
+.barline.green span{background:linear-gradient(90deg,#1d9e6a,var(--green))}
 .chart-wrap{background:#0c0e14;border:1px solid var(--line);border-radius:18px;padding:12px;margin-top:10px}
-.chart-toggle{display:flex;gap:6px;margin-bottom:10px;background:var(--surface-2);padding:3px;border-radius:12px}
+.chart-toggle{display:flex;gap:6px;margin-bottom:10px;background:var(--surface-2);padding:3px;border-radius:12px;flex-wrap:wrap}
 .chart-toggle button{flex:1;min-height:34px;padding:7px;font-size:12px;border-radius:9px;background:transparent;color:var(--muted);box-shadow:none}
 .chart-toggle button.active{background:linear-gradient(135deg,#ff4d5b,var(--red-2));color:#fff}
 .chart-tooltip{margin-top:8px;padding:9px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);font-size:12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
 .chart-point{cursor:pointer}
 .empty{padding:26px 12px;text-align:center;color:var(--muted)}
+.subtabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px}
+.subtabs button{flex:1 1 auto;min-height:38px;padding:8px 10px;font-size:12px;border-radius:12px;background:var(--surface-2);color:var(--muted);border:1px solid var(--line);box-shadow:none}
+.subtabs button.active{background:linear-gradient(135deg,#ff4d5b,var(--red-2));color:#fff;border-color:transparent}
 .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.74);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);z-index:50;display:none;align-items:center;justify-content:center;padding:16px}
 .modal-backdrop.open{display:flex}
-.modal-card{background:var(--surface);border:1px solid var(--line-strong);border-radius:24px;padding:20px;width:100%;max-width:430px;max-height:88vh;overflow-y:auto}
+.modal-card{background:var(--surface);border:1px solid var(--line-strong);border-radius:24px;padding:20px;width:100%;max-width:460px;max-height:88vh;overflow-y:auto}
 .toast{
   position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));
   transform:translateX(-50%) translateY(16px);
@@ -322,15 +332,57 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--red)}
     </div>
 
     <div class="card">
-      <h2>Progression par exercice</h2>
-      <label>Choisir un exercice</label>
-      <select id="analysisExercise" onchange="renderAnalysis()"><option value="">Sélectionner</option></select>
-      <div id="exerciseChartSlot"></div>
-      <div id="exerciseAnalysis" class="muted" style="margin-top:10px">Enregistre des séances pour voir ta progression.</div>
+      <h2>Synthèse globale</h2>
+      <div id="globalDashboard"></div>
     </div>
 
-    <div class="card"><h2>Dernières séances</h2><div id="recentAnalysis"></div></div>
-    <div class="card"><h2>Volume par séance</h2><div id="tonnageAnalysis"></div></div>
+    <div class="subtabs" role="tablist">
+      <button type="button" class="active" data-sub="overview" onclick="setAnalysisTab('overview')">Exercice & Séries</button>
+      <button type="button" data-sub="weekly" onclick="setAnalysisTab('weekly')">Bilan hebdo</button>
+      <button type="button" data-sub="muscles" onclick="setAnalysisTab('muscles')">Muscles</button>
+      <button type="button" data-sub="records" onclick="setAnalysisTab('records')">Records & Stagnations</button>
+    </div>
+
+    <div id="analysisTabOverview">
+      <div class="card">
+        <h2>Progression par exercice</h2>
+        <label>Choisir un exercice</label>
+        <select id="analysisExercise" onchange="renderAnalysis()"><option value="">Sélectionner</option></select>
+        <div id="exerciseChartSlot"></div>
+        <div id="exerciseRirSummary" style="margin-top:10px"></div>
+        <div id="exerciseSeriesComparison" style="margin-top:10px"></div>
+        <div id="exerciseAnalysis" class="muted" style="margin-top:10px">Enregistre des séances pour voir ta progression.</div>
+      </div>
+
+      <div class="card"><h2>Dernières séances</h2><div id="recentAnalysis"></div></div>
+      <div class="card"><h2>Volume par séance</h2><div id="tonnageAnalysis"></div></div>
+    </div>
+
+    <div id="analysisTabWeekly" style="display:none">
+      <div class="card">
+        <h2>Bilan hebdomadaire</h2>
+        <div id="weeklyReport"></div>
+      </div>
+    </div>
+
+    <div id="analysisTabMuscles" style="display:none">
+      <div class="card">
+        <h2>Analyse par groupe musculaire</h2>
+        <p class="tiny">Le tonnage cumulé global évite le double comptage ; chaque muscle affiche sa part associée à partir des libellés enregistrés.</p>
+        <div id="muscleAnalysis"></div>
+      </div>
+    </div>
+
+    <div id="analysisTabRecords" style="display:none">
+      <div class="card">
+        <h2>Détection des stagnations</h2>
+        <div id="stagnationAnalysis"></div>
+      </div>
+      <div class="card">
+        <h2>Records personnels (données réelles)</h2>
+        <div id="recordsAnalysis"></div>
+      </div>
+    </div>
   </section>
 
   <!-- DONNÉES -->
@@ -386,6 +438,11 @@ const DAYS=[
   ['Dimanche','Jambes B / Pectoraux B']
 ];
 
+const MUSCLE_GROUPS=[
+  'Pectoraux','Dos','Largeur du dos','Épaules','Biceps','Triceps',
+  'Quadriceps','Ischio-jambiers','Fessiers','Adducteurs','Abducteurs','Mollets','Abdominaux'
+];
+
 const PROGRAM_TEMPLATES={
   Lundi:[
     {name:'Pull-over barre coudée',weight:24.8,perSide:false,muscles:'Dos largeur',target:'2 × 15–20 • RIR 2 • 2 min',notes:'',sets:[{reps:15,rir:3,rest:'2 min',quality:'Propre'},{reps:15,rir:2,rest:'2 min',quality:'Propre'}]},
@@ -429,7 +486,7 @@ const PROGRAM_TEMPLATES={
   ]
 };
 
-let db=loadDB(),editingId=null,savingSession=false,chartMetric='weight',activeChartRows=[],draftTimer=null;
+let db=loadDB(),editingId=null,savingSession=false,chartMetric='weight',activeChartRows=[],draftTimer=null,analysisSubTab='overview';
 
 function norm(s){
   return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
@@ -440,6 +497,11 @@ function dateToday(){
 }
 function todayDayName(){const d=new Date().getDay();return DAYS[d===0?6:d-1][0]}
 function fmt(n){return Number(n||0).toLocaleString('fr-FR',{maximumFractionDigits:2})}
+function fmtSigned(n,suffix=''){
+  const v=Number(n||0);
+  if(Math.abs(v)<1e-9)return'0'+suffix;
+  return (v>0?'+':'')+fmt(v)+suffix;
+}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function fmtDate(d){
   if(!d)return'—';
@@ -593,9 +655,287 @@ function closeModal(){document.getElementById('appModal').classList.remove('open
 function sortSessionsDesc(list){return [...list].sort((a,b)=>b.date.localeCompare(a.date)||String(b.id).localeCompare(String(a.id)))}
 function sortSessionsAsc(list){return [...list].sort((a,b)=>a.date.localeCompare(b.date)||String(a.id).localeCompare(String(a.id)))}
 function tonnage(e){const mult=e.perSide?2:1,w=Number(e.weight||0);return(e.sets||[]).reduce((a,s)=>a+w*Number(s.reps||0)*mult,0)}
+function setTonnage(e,s){return Number(e.weight||0)*Number(s.reps||0)*(e.perSide?2:1)}
 function total(s){return(s.exercises||[]).reduce((a,e)=>a+tonnage(e),0)}
 function repsTotal(s){return(s.exercises||[]).reduce((a,e)=>a+(e.sets||[]).reduce((b,x)=>b+Number(x.reps||0),0),0)}
+function setsTotal(s){return(s.exercises||[]).reduce((a,e)=>a+(e.sets||[]).length,0)}
 
+/* --- MOTEUR D'ANALYSE : RIR, SÉRIES, RECORDS, HEBDO, MUSCLES, STAGNATION --- */
+function estRepsToFailure(s){
+  if(!s||s.rir===null||s.rir===undefined||s.rir==='')return null;
+  const r=Number(s.rir);
+  if(Number.isNaN(r))return null;
+  return Number(s.reps||0)+r;
+}
+
+function getExerciseHistoryRows(name){
+  const nName=norm(name);
+  if(!nName)return[];
+  return sortSessionsAsc(db.sessions).flatMap(s=>
+    (s.exercises||[])
+      .filter(e=>norm(e.name)===nName)
+      .map(e=>({sessionId:s.id,date:s.date,day:s.day,e}))
+  );
+}
+
+function compareExerciseSeries(prevEx,currEx){
+  const prevSets=prevEx?.sets||[];
+  const currSets=currEx?.sets||[];
+  const len=Math.max(prevSets.length,currSets.length);
+  const wPrev=Number(prevEx?.weight||0);
+  const wCurr=Number(currEx?.weight||0);
+  const multPrev=prevEx?.perSide?2:1;
+  const multCurr=currEx?.perSide?2:1;
+  const rows=[];
+  for(let i=0;i<len;i++){
+    const p=prevSets[i]||null;
+    const c=currSets[i]||null;
+    const rPrev=p?Number(p.reps||0):null;
+    const rCurr=c?Number(c.reps||0):null;
+    const tPrev=p?wPrev*rPrev*multPrev:null;
+    const tCurr=c?wCurr*rCurr*multCurr:null;
+    const rirPrev=(p&&p.rir!==null&&p.rir!==undefined)?Number(p.rir):null;
+    const rirCurr=(c&&c.rir!==null&&c.rir!==undefined)?Number(c.rir):null;
+    const deltaReps=(rPrev!==null&&rCurr!==null)?rCurr-rPrev:null;
+    const deltaWeight=(p&&c)?wCurr-wPrev:null;
+    const deltaTonnage=(tPrev!==null&&tCurr!==null)?tCurr-tPrev:null;
+    const deltaRir=(rirPrev!==null&&rirCurr!==null)?rirCurr-rirPrev:null;
+
+    let status='Stable';
+    let badgeCls='sec';
+    if(p&&c){
+      const effPrev=(rirPrev!==null)?rPrev+rirPrev:rPrev;
+      const effCurr=(rirCurr!==null)?rCurr+rirCurr:rCurr;
+      if(deltaWeight>0||deltaReps>0||(deltaWeight===0&&deltaReps===0&&effCurr>effPrev)){
+        status='Progression';badgeCls='ok';
+      }else if(deltaWeight<0||deltaReps<0||(deltaWeight===0&&deltaReps===0&&effCurr<effPrev)){
+        status='Régression';badgeCls='warn';
+      }
+    }else if(c&&!p){
+      status='Nouvelle série';badgeCls='sec';
+    }else{
+      status='Non réalisée';badgeCls='sec';
+    }
+    rows.push({
+      index:i+1,
+      prevText:p?`${fmt(wPrev)} kg × ${rPrev}`:'—',
+      currText:c?`${fmt(wCurr)} kg × ${rCurr}`:'—',
+      deltaReps,deltaWeight,deltaTonnage,
+      rirPrev,rirCurr,deltaRir,
+      status,badgeCls
+    });
+  }
+  return rows;
+}
+
+function renderSeriesComparisonTable(prevDate,prevEx,currEx){
+  const rows=compareExerciseSeries(prevEx,currEx);
+  if(!rows.length)return'';
+  const body=rows.map(r=>{
+    const rirStr=(r.rirPrev!==null||r.rirCurr!==null)
+      ?`${r.rirPrev??'—'} → ${r.rirCurr??'—'}`
+      :'—';
+    const dRirStr=r.deltaRir!==null?` (${fmtSigned(r.deltaRir)})`:'';
+    const dRepsStr=r.deltaReps!==null?fmtSigned(r.deltaReps,' rép.'):'—';
+    const dWStr=r.deltaWeight!==null&&Math.abs(r.deltaWeight)>0?` • ${fmtSigned(r.deltaWeight,' kg')}`:'';
+    const dTStr=r.deltaTonnage!==null?fmtSigned(r.deltaTonnage,' kg'):'—';
+    return `<tr>
+      <td><b>S${r.index}</b></td>
+      <td>${esc(r.prevText)}</td>
+      <td>${esc(r.currText)}</td>
+      <td>${esc(dRepsStr)}${esc(dWStr)}<div class="tiny">RIR ${esc(rirStr)}${esc(dRirStr)} • Ton. ${esc(dTStr)}</div></td>
+      <td><span class="badge ${r.badgeCls}">${esc(r.status)}</span></td>
+    </tr>`;
+  }).join('');
+  return `<div class="compare" style="margin-top:8px">
+    <b>Comparaison série par série</b> <span class="tiny">vs ${fmtDate(prevDate)}</span>
+    <table class="series-table">
+      <thead><tr><th>Série</th><th>Ancienne</th><th>Nouvelle</th><th>Évolution</th><th>État</th></tr></thead>
+      <tbody>${body}</tbody>
+    </table>
+  </div>`;
+}
+
+function computePersonalRecords(){
+  const map=new Map();
+  for(const s of sortSessionsAsc(db.sessions)){
+    for(const e of (s.exercises||[])){
+      const key=norm(e.name);
+      if(!key)continue;
+      if(!map.has(key)){
+        map.set(key,{
+          name:e.name,
+          bestWeight:{val:-1,date:s.date},
+          bestReps:{val:-1,weight:0,date:s.date},
+          bestSetScore:{val:-1,text:'',date:s.date},
+          bestSessionTonnage:{val:-1,date:s.date},
+          bestEstFailure:{val:-1,text:'',date:s.date}
+        });
+      }
+      const rec=map.get(key);
+      const w=Number(e.weight||0);
+      const t=tonnage(e);
+      if(t>rec.bestSessionTonnage.val){rec.bestSessionTonnage={val:t,date:s.date}}
+      for(const st of (e.sets||[])){
+        const r=Number(st.reps||0);
+        if(w>rec.bestWeight.val){rec.bestWeight={val:w,date:s.date}}
+        if(r>rec.bestReps.val||(r===rec.bestReps.val&&w>rec.bestReps.weight)){
+          rec.bestReps={val:r,weight:w,date:s.date};
+        }
+        const score=w*r*(e.perSide?2:1);
+        if(score>rec.bestSetScore.val){
+          rec.bestSetScore={val:score,text:`${fmt(w)} kg × ${r}${e.perSide?' (×2)':''}`,date:s.date};
+        }
+        const est=estRepsToFailure(st);
+        if(est!==null&&est>rec.bestEstFailure.val){
+          rec.bestEstFailure={val:est,text:`${r} rép. + RIR ${st.rir} = ${fmt(est)} (estimation)`,date:s.date};
+        }
+      }
+    }
+  }
+  return [...map.values()].sort((a,b)=>a.name.localeCompare(b.name,'fr'));
+}
+
+function detectStagnations(){
+  const names=new Map();
+  for(const s of db.sessions){
+    for(const e of (s.exercises||[])){
+      const k=norm(e.name);
+      if(k&&!names.has(k))names.set(k,e.name);
+    }
+  }
+  const results=[];
+  for(const [key,displayName] of names.entries()){
+    const rows=getExerciseHistoryRows(displayName);
+    if(rows.length<2)continue;
+    const last=rows[rows.length-1];
+    const prev=rows[rows.length-2];
+    const lastMaxReps=Math.max(...(last.e.sets||[]).map(x=>Number(x.reps||0)),0);
+    const prevMaxReps=Math.max(...(prev.e.sets||[]).map(x=>Number(x.reps||0)),0);
+    const lastW=Number(last.e.weight||0);
+    const prevW=Number(prev.e.weight||0);
+    const lastT=tonnage(last.e);
+    const prevT=tonnage(prev.e);
+
+    let consecFlat=0;
+    for(let i=rows.length-1;i>=1;i--){
+      const a=rows[i],b=rows[i-1];
+      const sameW=Number(a.e.weight||0)===Number(b.e.weight||0);
+      const sameT=Math.abs(tonnage(a.e)-tonnage(b.e))<0.01;
+      const rA=(a.e.sets||[]).reduce((m,x)=>m+Number(x.reps||0),0);
+      const rB=(b.e.sets||[]).reduce((m,x)=>m+Number(x.reps||0),0);
+      if(sameW&&sameT&&rA===rB)consecFlat++;
+      else break;
+    }
+
+    const avgQualLast=(last.e.sets||[]).filter(x=>x.quality&&x.quality!=='Propre').length;
+    const avgQualPrev=(prev.e.sets||[]).filter(x=>x.quality&&x.quality!=='Propre').length;
+
+    let status='Stabilité';
+    let badge='sec';
+    let reason=`${rows.length} séances comparables • dernière charge ${fmt(lastW)} kg`;
+
+    if(lastW>prevW||lastT>prevT*1.02||lastMaxReps>prevMaxReps){
+      status='Progression';badge='ok';
+      reason=`Hausse observée vs ${fmtDateShort(prev.date)} (${fmtSigned(lastT-prevT,' kg')} de tonnage)`;
+    }else if(lastW<prevW&&lastMaxReps<=prevMaxReps){
+      status='Régression à surveiller';badge='warn';
+      reason=`Baisse de charge (${fmt(prevW)} → ${fmt(lastW)} kg) sans gain de répétitions`;
+    }else if(consecFlat>=2){
+      status='Stagnation possible';badge='warn';
+      reason=`${consecFlat} séances consécutives sans amélioration (charge, reps et tonnage stables)`;
+    }else if(avgQualLast>avgQualPrev){
+      status='Stabilité';badge='sec';
+      reason=`Volume stable mais qualité d'exécution à surveiller`;
+    }
+
+    const rule20Ready=lastMaxReps>=20;
+    results.push({name:displayName,status,badge,reason,consecFlat,rule20Ready,lastDate:last.date});
+  }
+  const order={'Régression à surveiller':0,'Stagnation possible':1,'Stabilité':2,'Progression':3};
+  return results.sort((a,b)=>(order[a.status]??9)-(order[b.status]??9)||a.name.localeCompare(b.name,'fr'));
+}
+
+function weekKeyOf(dateStr){
+  const d=new Date(dateStr+'T12:00:00');
+  const day=(d.getDay()+6)%7;
+  d.setDate(d.getDate()-day);
+  return d.toISOString().slice(0,10);
+}
+
+function computeWeeklyReports(){
+  const groups=new Map();
+  for(const s of db.sessions){
+    const wk=weekKeyOf(s.date);
+    if(!groups.has(wk))groups.set(wk,[]);
+    groups.get(wk).push(s);
+  }
+  const keys=[...groups.keys()].sort().reverse();
+  return keys.map((wk,idx)=>{
+    const list=groups.get(wk);
+    const prevWk=keys[idx+1]?groups.get(keys[idx+1]):null;
+    const tonnageWk=list.reduce((a,s)=>a+total(s),0);
+    const prevTonnage=prevWk?prevWk.reduce((a,s)=>a+total(s),0):null;
+    const deltaT=prevTonnage!==null?tonnageWk-prevTonnage:null;
+    const deltaPct=(prevTonnage&&prevTonnage>0)?((tonnageWk-prevTonnage)/prevTonnage)*100:null;
+    const exCount=list.reduce((a,s)=>a+(s.exercises||[]).length,0);
+    const setsCount=list.reduce((a,s)=>a+setsTotal(s),0);
+    const repsCount=list.reduce((a,s)=>a+repsTotal(s),0);
+    const incomplete=list.length<3;
+    return {
+      weekStart:wk,sessionsCount:list.length,exCount,setsCount,repsCount,
+      tonnageWk,deltaT,deltaPct,incomplete
+    };
+  });
+}
+
+function matchMuscleGroups(musclesText){
+  const n=norm(musclesText);
+  if(!n)return[];
+  const hits=new Set();
+  if(n.includes('pector')||n.includes('pec'))hits.add('Pectoraux');
+  if(n.includes('largeur')||n.includes('grand dorsal')||n.includes('lat'))hits.add('Largeur du dos');
+  if(n.includes('dos')||n.includes('rowing')||n.includes('tirage'))hits.add('Dos');
+  if(n.includes('epaule')||n.includes('deltoid')||n.includes('oiseau'))hits.add('Épaules');
+  if(n.includes('bicep')||n.includes('curl'))hits.add('Biceps');
+  if(n.includes('tricep')||n.includes('dip'))hits.add('Triceps');
+  if(n.includes('quad'))hits.add('Quadriceps');
+  if(n.includes('ischio'))hits.add('Ischio-jambiers');
+  if(n.includes('fessi')||n.includes('hip thrust'))hits.add('Fessiers');
+  if(n.includes('adduct'))hits.add('Adducteurs');
+  if(n.includes('abduct'))hits.add('Abducteurs');
+  if(n.includes('mollet'))hits.add('Mollets');
+  if(n.includes('abdomin')||n.includes('abdos'))hits.add('Abdominaux');
+  return [...hits];
+}
+
+function computeMuscleBreakdown(){
+  const stats=new Map();
+  MUSCLE_GROUPS.forEach(m=>stats.set(m,{muscle:m,sets:0,reps:0,tonnage:0,sessions:new Set()}));
+  for(const s of db.sessions){
+    for(const e of (s.exercises||[])){
+      const groups=matchMuscleGroups(e.muscles||e.name);
+      if(!groups.length)continue;
+      const eSets=(e.sets||[]).length;
+      const eReps=(e.sets||[]).reduce((a,x)=>a+Number(x.reps||0),0);
+      const eTon=tonnage(e);
+      const share=groups.length;
+      for(const g of groups){
+        const st=stats.get(g);
+        if(!st)continue;
+        st.sets+=eSets;
+        st.reps+=eReps;
+        st.tonnage+=eTon/share;
+        st.sessions.add(s.id);
+      }
+    }
+  }
+  return [...stats.values()].map(x=>({
+    muscle:x.muscle,sets:x.sets,reps:x.reps,tonnage:x.tonnage,frequency:x.sessions.size
+  }));
+}
+
+/* --- NAVIGATION & RENDU --- */
 function show(id){
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id));
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===id));
@@ -604,6 +944,15 @@ function show(id){
   if(id==='analysis')renderAnalysis();
   if(id==='data')renderProgram();
   window.scrollTo({top:0,behavior:'instant'});
+}
+
+function setAnalysisTab(sub){
+  analysisSubTab=sub;
+  document.querySelectorAll('.subtabs button').forEach(b=>b.classList.toggle('active',b.dataset.sub===sub));
+  document.getElementById('analysisTabOverview').style.display=sub==='overview'?'':'none';
+  document.getElementById('analysisTabWeekly').style.display=sub==='weekly'?'':'none';
+  document.getElementById('analysisTabMuscles').style.display=sub==='muscles'?'':'none';
+  document.getElementById('analysisTabRecords').style.display=sub==='records'?'':'none';
 }
 
 function openLogTab(){
@@ -756,6 +1105,7 @@ function previousExercise(name){
   if(!name)return null;
   const nName=norm(name);
   for(const s of sortSessionsDesc(db.sessions)){
+    if(editingId&&s.id===editingId)continue;
     const hit=(s.exercises||[]).find(e=>norm(e.name)===nName);
     if(hit)return{date:s.date,exercise:hit};
   }
@@ -777,7 +1127,31 @@ function stepSetReps(id,idx,delta){
   const repsInputs=[...el.querySelectorAll('.sets .reps')];
   const inp=repsInputs[idx];if(!inp)return;
   inp.value=Math.max(0,(parseInt(inp.value,10)||0)+delta);
+  refreshCardComparison(el);
   saveDraft();
+}
+
+function refreshCardComparison(cardEl){
+  const nameInp=cardEl.querySelector('.ename');
+  const box=cardEl.querySelector('.previous');
+  if(!nameInp||!box)return;
+  const p=previousExercise(nameInp.value.trim());
+  if(!p){box.innerHTML='';return}
+  const e=p.exercise;
+  const currWeight=Math.max(0,Number(cardEl.querySelector('.weight')?.value||0));
+  const currPerSide=cardEl.querySelector('.perside')?.value==='true';
+  const currSets=[...cardEl.querySelectorAll('.sets')].map(s=>{
+    const rr=s.querySelector('.rir')?.value;
+    return{
+      reps:Math.max(0,Number(s.querySelector('.reps')?.value||0)),
+      rir:(rr===''||rr===undefined)?null:Number(rr)
+    };
+  });
+  const maxReps=Math.max(...currSets.map(x=>x.reps),0);
+  const ruleBadge=maxReps>=20?'<span class="badge ok" style="margin-left:6px">Seuil 20 rép. atteint (validation manuelle)</span>':'';
+  const currEx={weight:currWeight,perSide:currPerSide,sets:currSets};
+  const seriesHtml=currSets.some(x=>x.reps>0)?renderSeriesComparisonTable(p.date,e,currEx):'';
+  box.innerHTML=`<div class="compare"><b>Dernière fois • ${fmtDate(p.date)}</b>${ruleBadge}<br>${fmt(e.weight)} kg ${e.perSide?'par côté':''} • ${(e.sets||[]).map(s=>s.reps).join(' / ')} rép. • RIR ${(e.sets||[]).map(s=>s.rir??'—').join(' / ')} • <span class="muted">${fmt(tonnage(e))} kg</span>${seriesHtml}</div>`;
 }
 
 function addExercise(e={}){
@@ -792,18 +1166,18 @@ function addExercise(e={}){
       <button type="button" class="danger small-btn" onclick="this.closest('.exercise').remove();refreshExerciseNumbers();saveDraft()">Retirer</button>
     </div>
     <label>Nom de l'exercice</label>
-    <input class="ename" value="${esc(e.name||'')}" placeholder="Ex. Élévations latérales poulie" oninput="showPrevious(this)">
+    <input class="ename" value="${esc(e.name||'')}" placeholder="Ex. Élévations latérales poulie" oninput="refreshCardComparison(this.closest('.exercise'))">
     <div class="previous"></div>
     <div class="row">
       <div>
         <label>Charge (kg)</label>
-        <input class="weight" type="number" inputmode="decimal" step=".25" min="0" value="${e.weight??''}" placeholder="0">
+        <input class="weight" type="number" inputmode="decimal" step=".25" min="0" value="${e.weight??''}" placeholder="0" oninput="refreshCardComparison(this.closest('.exercise'))">
         <div class="step-row">
           <button type="button" class="secondary step-btn" onclick="stepWeight('${id}',-1)">−1</button>
           <button type="button" class="secondary step-btn" onclick="stepWeight('${id}',1)">+1</button>
         </div>
       </div>
-      <div><label>Par côté ?</label><select class="perside"><option value="false" ${e.perSide?'':'selected'}>Non</option><option value="true" ${e.perSide?'selected':''}>Oui (×2)</option></select></div>
+      <div><label>Par côté ?</label><select class="perside" onchange="refreshCardComparison(this.closest('.exercise'))"><option value="false" ${e.perSide?'':'selected'}>Non</option><option value="true" ${e.perSide?'selected':''}>Oui (×2)</option></select></div>
     </div>
     <div class="tiny" style="margin-top:8px">Séries (répétitions • RIR • repos • qualité)</div>
     <div class="sethost">${sets.map((s,i)=>setHTML(s,id,i)).join('')}</div>
@@ -813,22 +1187,16 @@ function addExercise(e={}){
     <label>Notes exercice</label><input class="enotes" value="${esc(e.notes||'')}" placeholder="Amplitude, tempo, réglages…">`;
   host.appendChild(div);
   refreshExerciseNumbers();
-  if(e.name)showPrevious(div.querySelector('.ename'));
+  if(e.name)refreshCardComparison(div);
 }
 
-function showPrevious(input){
-  const box=input.closest('.exercise').querySelector('.previous');
-  const p=previousExercise(input.value.trim());
-  if(!p){box.innerHTML='';return}
-  const e=p.exercise;
-  box.innerHTML=`<div class="compare"><b>Dernière fois • ${fmtDate(p.date)}</b><br>${fmt(e.weight)} kg ${e.perSide?'par côté':''} • ${(e.sets||[]).map(s=>s.reps).join(' / ')} rép. • RIR ${(e.sets||[]).map(s=>s.rir??'—').join(' / ')} • <span class="muted">${fmt(tonnage(e))} kg</span></div>`;
-}
+function showPrevious(input){refreshCardComparison(input.closest('.exercise'))}
 
 function setHTML(s={},exId='',idx=0){
   const stepCtrl=exId?`<div class="step-row"><button type="button" class="secondary step-btn" onclick="stepSetReps('${exId}',${idx},-1)">−1</button><button type="button" class="secondary step-btn" onclick="stepSetReps('${exId}',${idx},1)">+1</button></div>`:'';
   return `<div class="sets">
-    <div><label>Rép.</label><input class="reps" type="number" inputmode="numeric" min="0" value="${s.reps??''}" placeholder="12">${stepCtrl}</div>
-    <div><label>RIR</label><input class="rir" type="number" inputmode="decimal" min="0" max="10" step=".5" value="${s.rir??''}" placeholder="1"></div>
+    <div><label>Rép.</label><input class="reps" type="number" inputmode="numeric" min="0" value="${s.reps??''}" placeholder="12" oninput="refreshCardComparison(this.closest('.exercise'))">${stepCtrl}</div>
+    <div><label>RIR</label><input class="rir" type="number" inputmode="decimal" min="0" max="10" step=".5" value="${s.rir??''}" placeholder="1" oninput="refreshCardComparison(this.closest('.exercise'))"></div>
     <div><label>Repos</label><input class="rest" value="${esc(s.rest||'')}" placeholder="90s"></div>
     <div><label>Qualité</label><select class="quality"><option ${!s.quality||s.quality==='Propre'?'selected':''}>Propre</option><option ${s.quality==='Triche'?'selected':''}>Triche</option><option ${s.quality==='Avec aide'||s.quality==='Aide'?'selected':''}>Avec aide</option></select></div>
   </div>`;
@@ -895,7 +1263,11 @@ function renderHistory(){
     if(day&&s.day!==day)return;
     const exs=(s.exercises||[]).filter(e=>!f||norm(e.name)===f);
     if(!exs.length)return;
-    const blocks=exs.map(e=>`<p style="margin-top:9px"><b>${esc(e.name)}</b><br>${fmt(e.weight)} kg ${e.perSide?'(×2)':''} • ${(e.sets||[]).map(x=>x.reps).join(' / ')} rép. • RIR ${(e.sets||[]).map(x=>x.rir??'—').join(' / ')}<br><span class="tiny">Tonnage : ${fmt(tonnage(e))} kg</span>${e.notes?`<br><span class="tiny">${esc(e.notes)}</span>`:''}</p>`).join('');
+    const blocks=exs.map(e=>{
+      const estList=(e.sets||[]).map(x=>estRepsToFailure(x)).filter(v=>v!==null);
+      const estLine=estList.length?` • <span class="gold">Est. échec : ${estList.map(v=>fmt(v)).join(' / ')} (estimation)</span>`:'';
+      return `<p style="margin-top:9px"><b>${esc(e.name)}</b><br>${fmt(e.weight)} kg ${e.perSide?'(×2)':''} • ${(e.sets||[]).map(x=>x.reps).join(' / ')} rép. • RIR ${(e.sets||[]).map(x=>x.rir??'—').join(' / ')}<br><span class="tiny">Tonnage : ${fmt(tonnage(e))} kg${estLine}</span>${e.notes?`<br><span class="tiny">${esc(e.notes)}</span>`:''}</p>`;
+    }).join('');
     html+=`<div class="session-item"><div class="session-top"><div><b>${fmtDate(s.date)} • ${esc(s.day)}</b><div class="red" style="font-weight:800">${fmt(total(s))} kg</div></div><div class="session-actions"><button type="button" class="secondary" onclick="editSession('${esc(s.id)}')">Modifier</button><button type="button" class="danger" onclick="deleteSession('${esc(s.id)}')">Supprimer</button></div></div>${s.feeling?`<div class="tiny">Ressenti : ${esc(s.feeling)}</div>`:''}${s.notes?`<div class="tiny">Notes : ${esc(s.notes)}</div>`:''}${blocks}</div>`;
   });
   document.getElementById('historyList').innerHTML=html||'<div class="empty">Aucune séance trouvée.</div>';
@@ -957,13 +1329,51 @@ function renderAnalysis(){
   const best=all.length?Math.max(...all.map(total)):0;
   document.getElementById('bestSession').textContent=all.length?fmt(best)+' kg':'—';
 
+  const stagnations=detectStagnations();
+  const records=computePersonalRecords();
+  const weekly=computeWeeklyReports();
+  const progCount=stagnations.filter(x=>x.status==='Progression').length;
+  const stagCount=stagnations.filter(x=>x.status==='Stagnation possible'||x.status==='Régression à surveiller').length;
+  const lastWeek=weekly[0];
+  const recentRec=records.slice().sort((a,b)=>(b.bestSetScore.date||'').localeCompare(a.bestSetScore.date||'')).slice(0,3);
+
+  document.getElementById('globalDashboard').innerHTML=`
+    <div class="prio-list" style="margin-top:0">
+      <span class="badge ok">${progCount} en progression</span>
+      <span class="badge warn">${stagCount} à surveiller / stagnation</span>
+      <span class="badge prio">Priorités : Bras • Épaules • Dos largeur</span>
+    </div>
+    <div class="tiny" style="margin-top:8px">
+      ${lastWeek?`Semaine du ${fmtDateShort(lastWeek.weekStart)} : <b>${fmt(lastWeek.tonnageWk)} kg</b> (${lastWeek.sessionsCount} séance(s)${lastWeek.deltaPct!==null?`, ${fmtSigned(lastWeek.deltaPct,'%')} vs S-1`:''}).`:'Aucune donnée hebdomadaire.'}
+    </div>
+    ${recentRec.length?`<div class="tiny" style="margin-top:6px">Records récents : ${recentRec.map(r=>`<b>${esc(r.name)}</b> (${esc(r.bestSetScore.text)} • ${fmtDateShort(r.bestSetScore.date)})`).join(' • ')}</div>`:''}
+  `;
+
   const chosen=document.getElementById('analysisExercise').value;
   const nChosen=norm(chosen);
   const slot=document.getElementById('exerciseChartSlot');
-  if(!chosen){slot.innerHTML='';document.getElementById('exerciseAnalysis').innerHTML='Choisis un exercice pour afficher son évolution.'}
-  else{
-    const rows=sortSessionsAsc(all).flatMap(s=>(s.exercises||[]).filter(e=>norm(e.name)===nChosen).map(e=>({date:s.date,e})));
+  const rirBox=document.getElementById('exerciseRirSummary');
+  const seriesBox=document.getElementById('exerciseSeriesComparison');
+  if(!chosen){
+    slot.innerHTML='';rirBox.innerHTML='';seriesBox.innerHTML='';
+    document.getElementById('exerciseAnalysis').innerHTML='Choisis un exercice pour afficher son évolution.';
+  }else{
+    const rows=getExerciseHistoryRows(chosen);
     slot.innerHTML=rows.length?renderProgressChart(rows):'';
+    if(rows.length){
+      const last=rows[rows.length-1];
+      const estVals=(last.e.sets||[]).map(x=>estRepsToFailure(x)).filter(v=>v!==null);
+      const maxReps=Math.max(...(last.e.sets||[]).map(x=>Number(x.reps||0)),0);
+      const stagItem=stagnations.find(x=>norm(x.name)===nChosen);
+      rirBox.innerHTML=`<div class="compare">
+        <b>Analyse RIR & effort (données réelles + estimation)</b>
+        ${stagItem?`<span class="badge ${stagItem.badge}" style="margin-left:6px">${esc(stagItem.status)}</span>`:''}
+        ${maxReps>=20?'<span class="badge ok" style="margin-left:6px">Seuil 20 rép. atteint</span>':''}
+        <br>RIR déclarés : ${(last.e.sets||[]).map(x=>x.rir??'—').join(' / ')}
+        ${estVals.length?`<br><span class="gold">Rép. estimées avant échec (estimation) : ${estVals.map(v=>fmt(v)).join(' / ')}</span>`:'<br><span class="tiny">RIR non renseigné sur la dernière séance.</span>'}
+      </div>`;
+      seriesBox.innerHTML=rows.length>=2?renderSeriesComparisonTable(rows[rows.length-2].date,rows[rows.length-2].e,last.e):'';
+    }else{rirBox.innerHTML='';seriesBox.innerHTML=''}
     const maxWeight=Math.max(...rows.map(r=>Number(r.e.weight)||0),1);
     document.getElementById('exerciseAnalysis').innerHTML=rows.length?rows.slice().reverse().map(r=>`<div class="session-item"><b>${fmtDate(r.date)}</b><div>${fmt(r.e.weight)} kg ${r.e.perSide?'par côté':''} • ${(r.e.sets||[]).map(x=>x.reps).join(' / ')} répétitions</div><div class="tiny">RIR ${(r.e.sets||[]).map(x=>x.rir??'—').join(' / ')} • Tonnage ${fmt(tonnage(r.e))} kg</div><div class="barline"><span style="width:${Math.max(3,Number(r.e.weight)/maxWeight*100)}%"></span></div></div>`).join(''):'Aucune donnée pour cet exercice.';
   }
@@ -973,6 +1383,43 @@ function renderAnalysis(){
   const top=sortSessionsDesc(all).slice(0,7);
   const max=Math.max(...top.map(total),1);
   document.getElementById('tonnageAnalysis').innerHTML=top.length?top.map(s=>`<div class="tiny">${fmtDate(s.date)} • ${fmt(total(s))} kg</div><div class="barline"><span style="width:${Math.max(2,total(s)/max*100)}%"></span></div>`).join(''):'Aucune donnée.';
+
+  document.getElementById('weeklyReport').innerHTML=weekly.length?weekly.slice(0,8).map(w=>`
+    <div class="session-item">
+      <div class="session-top">
+        <div><b>Semaine du ${fmtDate(w.weekStart)}</b> ${w.incomplete?'<span class="badge sec">Semaine incomplète</span>':''}</div>
+        <div class="red" style="font-weight:800">${fmt(w.tonnageWk)} kg</div>
+      </div>
+      <div class="tiny">${w.sessionsCount} séance(s) • ${w.exCount} ex. • ${w.setsCount} séries • ${fmt(w.repsCount)} rép.</div>
+      ${w.deltaT!==null?`<div class="tiny">vs semaine précédente : <b>${fmtSigned(w.deltaT,' kg')}</b>${w.deltaPct!==null?` (${fmtSigned(w.deltaPct,'%')})`:''}</div>`:''}
+    </div>
+  `).join(''):'<div class="empty">Aucune séance enregistrée.</div>';
+
+  const muscles=computeMuscleBreakdown();
+  const maxM=Math.max(...muscles.map(m=>m.tonnage),1);
+  document.getElementById('muscleAnalysis').innerHTML=muscles.map(m=>`
+    <div class="session-item">
+      <div class="session-top"><b>${esc(m.muscle)}</b><span class="gold" style="font-weight:750">${fmt(m.tonnage)} kg</span></div>
+      <div class="tiny">${m.sets} séries • ${fmt(m.reps)} rép. • Fréquence : ${m.frequency} séance(s)</div>
+      <div class="barline gold"><span style="width:${m.tonnage>0?Math.max(3,m.tonnage/maxM*100):0}%"></span></div>
+    </div>
+  `).join('');
+
+  document.getElementById('stagnationAnalysis').innerHTML=stagnations.length?stagnations.map(st=>`
+    <div class="session-item">
+      <div class="session-top"><b>${esc(st.name)}</b><span class="badge ${st.badge}">${esc(st.status)}</span></div>
+      <div class="tiny">${esc(st.reason)}${st.rule20Ready?' • <b class="green">Seuil 20 rép. atteint</b>':''}</div>
+    </div>
+  `).join(''):'<div class="empty">Au moins 2 séances par exercice sont nécessaires pour évaluer les tendances.</div>';
+
+  document.getElementById('recordsAnalysis').innerHTML=records.length?records.map(r=>`
+    <div class="session-item">
+      <b>${esc(r.name)}</b>
+      <div class="tiny">Charge max : <b>${fmt(r.bestWeight.val)} kg</b> (${fmtDateShort(r.bestWeight.date)}) • Rép. max : <b>${r.bestReps.val}</b> (${fmtDateShort(r.bestReps.date)})</div>
+      <div class="tiny">Meilleur couple : <b>${esc(r.bestSetScore.text)}</b> (${fmtDateShort(r.bestSetScore.date)}) • Tonnage séance : <b>${fmt(r.bestSessionTonnage.val)} kg</b> (${fmtDateShort(r.bestSessionTonnage.date)})</div>
+      ${r.bestEstFailure.val>=0?`<div class="tiny gold">Meilleure estimation : ${esc(r.bestEstFailure.text)} (${fmtDateShort(r.bestEstFailure.date)})</div>`:''}
+    </div>
+  `).join(''):'<div class="empty">Aucun record enregistré.</div>';
 }
 
 function download(name,data,type){
