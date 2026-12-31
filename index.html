@@ -594,7 +594,7 @@ function setAnalysisTab(sub){
 }
 function openLogTab(){
   if(document.getElementById('log').classList.contains('active')){show('log');return}
-  if(localStorage.getItem(DRAFT_KEY)){show('log');return}
+  if(localStorage.getItem(DRAFT_KEY)){restoreDraft();show('log');return}
   startSessionForDay(todayDayName());
 }
 
@@ -729,7 +729,10 @@ function restoreDraft(){
   try{
     const d=JSON.parse(localStorage.getItem(DRAFT_KEY)||'null');
     if(!d?.exercises?.length)return;
-    editingId=d.editingId||null;sessionDate.value=d.date||dateToday();daySelect.value=d.day||todayDayName();
+    editingId=d.editingId||null;
+    editBanner.classList.toggle('active',Boolean(editingId));
+    logTitle.textContent=editingId?'Modifier la séance':'Nouvelle séance • '+(d.day||todayDayName());
+    sessionDate.value=d.date||dateToday();daySelect.value=d.day||todayDayName();
     feeling.value=d.feeling||'';sessionNotes.value=d.notes||'';offProgram.checked=Boolean(d.offProgram);
     buildForm(d.exercises);draftPill.classList.add('show');runAutoDetection();
   }catch(_){}
@@ -905,13 +908,34 @@ function collect(){
   return{id:editingId||'s_'+Date.now(),date:sessionDate.value||dateToday(),day:daySelect.value,feeling:feeling.value.trim(),notes:sessionNotes.value.trim(),offProgram:offProgram.checked,painZone:db.activePainZone||'',exercises};
 }
 
+function mergeExercises(existingList, incomingList){
+  const merged=(existingList||[]).map(e=>({...e,sets:(e.sets||[]).map(s=>({...s}))}));
+  for(const inc of (incomingList||[])){
+    const idx=merged.findIndex(e=>norm(e.name)===norm(inc.name));
+    if(idx>=0)merged[idx]=inc;
+    else merged.push(inc);
+  }
+  return merged;
+}
+
 function saveSession(){
   if(savingSession)return;savingSession=true;
   try{
     const s=collect();
     if(!s.exercises.length){toast('Ajoute au moins un exercice ou une série');return}
-    const i=db.sessions.findIndex(x=>x.id===s.id);
-    if(i>=0)db.sessions[i]=s;else db.sessions.push(s);
+    let idx=editingId?db.sessions.findIndex(x=>x.id===editingId):-1;
+    if(idx<0){
+      const sameDayIdx=db.sessions.findIndex(x=>x.date===s.date&&x.day===s.day);
+      if(sameDayIdx>=0){
+        const existing=db.sessions[sameDayIdx];
+        s.id=existing.id;
+        s.exercises=mergeExercises(existing.exercises,s.exercises);
+        s.feeling=s.feeling||existing.feeling;
+        s.notes=s.notes||existing.notes;
+        idx=sameDayIdx;
+      }
+    }
+    if(idx>=0)db.sessions[idx]=s;else db.sessions.push(s);
     editingId=null;editBanner.classList.remove('active');
     persist();clearDraft();refreshFilters();renderDash();renderHistory();renderAnalysis();
     show('dashboard');toast('Séance enregistrée');
