@@ -228,7 +228,13 @@ input,select,textarea{
     </div>
 
     <div class="card">
-      <h2>Programme hebdomadaire</h2>
+      <h2>
+        <span>Programme hebdomadaire</span>
+        <select id="programSelectDash" onchange="switchProgram(this.value)" style="width:auto;min-height:36px;padding:6px 10px;font-size:12.5px;border-radius:12px">
+          <option value="standard">Programme standard</option>
+          <option value="blessure">programme blessure</option>
+        </select>
+      </h2>
       <div id="week"></div>
     </div>
   </section>
@@ -344,7 +350,16 @@ input,select,textarea{
       <input type="file" id="importFile" accept=".json,application/json">
       <div class="buttonrow"><button type="button" class="secondary" onclick="importData()">Importer</button></div>
     </div>
-    <div class="card"><h2>Programme</h2><div id="programDetails"></div></div>
+    <div class="card">
+      <h2>
+        <span>Programme</span>
+        <select id="programSelectData" onchange="switchProgram(this.value)" style="width:auto;min-height:36px;padding:6px 10px;font-size:12.5px;border-radius:12px">
+          <option value="standard">Programme standard</option>
+          <option value="blessure">programme blessure</option>
+        </select>
+      </h2>
+      <div id="programDetails"></div>
+    </div>
   </section>
 </main>
 
@@ -368,56 +383,104 @@ input,select,textarea{
 <script>
 const KEY='hypertrophy_tracker_v2';
 const DRAFT_KEY='hypertrophy_tracker_draft_v1';
-const DAYS=[
-  ['Lundi','Dos largeur / Pectoraux A'],
-  ['Mardi','Épaules / Bras A'],
-  ['Mercredi','Repos'],
-  ['Jeudi','Jambes A'],
-  ['Vendredi','Dos largeur / Épaules / Bras B'],
-  ['Samedi','Repos'],
-  ['Dimanche','Jambes B / Pectoraux B']
-];
-const PROGRAM_TEMPLATES={
-  Lundi:[
-    {name:'Pull-over barre coudée',weight:24.8,perSide:false,muscles:'Dos largeur',target:'2 × 15–20 • RIR 2',notes:'',sets:[{reps:15,rir:3,rest:'2 min',quality:'Propre'},{reps:15,rir:2,rest:'2 min',quality:'Propre'}]},
-    {name:'Tirage vertical prise neutre',weight:62.55,perSide:false,muscles:'Dos largeur',target:'3 × 10–12 • RIR 1–2',notes:'',sets:[{reps:13,rir:2,rest:'2 min',quality:'Propre'},{reps:13,rir:1,rest:'2 min',quality:'Propre'},{reps:13,rir:0,rest:'2 min',quality:'Triche'}]},
-    {name:'Incline Chest Press',weight:45,perSide:true,muscles:'Pectoraux',target:'2 × 8–10 • RIR 1–2',notes:'Réglage : 5 visible',sets:[{reps:10,rir:0,rest:'2–3 min',quality:'Propre'},{reps:10,rir:0,rest:'2–3 min',quality:'Propre'}]},
-    {name:'Pec Fly',weight:86,perSide:false,muscles:'Pectoraux',target:'1 × 10–12 • RIR 1–2',notes:'',sets:[{reps:11,rir:0,rest:'2 min',quality:'Propre'}]},
-    {name:'Abdominaux à la poulie',weight:31.5,perSide:false,muscles:'Abdominaux',target:'2 × 10–15 • RIR 2–3',notes:'',sets:[{reps:12,rir:1,rest:'2 min',quality:'Propre'},{reps:12,rir:1,rest:'2 min',quality:'Propre'}]}
-  ],
-  Mardi:[
-    {name:'Élévations latérales à la poulie',weight:5.75,perSide:false,muscles:'Épaules',target:'2 × 12–15 • RIR 1',notes:'Broche 4',sets:[{reps:13,rir:2,rest:'2 min',quality:'Propre'},{reps:15,rir:1,rest:'2 min',quality:'Propre'}]},
-    {name:'Shoulder Press machine',weight:30,perSide:true,muscles:'Épaules',target:'2 × 8–12 • RIR 1–2',notes:'Position 4',sets:[{reps:12,rir:1,rest:'3 min',quality:'Propre'},{reps:12,rir:0,rest:'3 min',quality:'Propre'}]},
-    {name:'Curl incliné haltères',weight:10,perSide:true,muscles:'Biceps',target:'2 × 10–12 • RIR 1–2',notes:'',sets:[{reps:12,rir:2,rest:'2 min',quality:'Propre'},{reps:12,rir:1,rest:'2 min',quality:'Propre'}]},
-    {name:'Curl marteau haltères',weight:16,perSide:true,muscles:'Biceps',target:'1 × 10–12 • RIR 1–2',notes:'',sets:[{reps:12,rir:2,rest:'2 min',quality:'Propre'}]},
-    {name:'Extension triceps à la poulie – barre EZ',weight:22.5,perSide:false,muscles:'Triceps',target:'2 × 10–15 • RIR 1–2',notes:'',sets:[{reps:15,rir:1,rest:'2 min',quality:'Propre'},{reps:15,rir:0,rest:'2 min',quality:'Propre'}]},
-    {name:'Extension triceps devant à la poulie – barre EZ',weight:22.5,perSide:false,muscles:'Triceps',target:'2 × 12–15 • RIR 1–2',notes:'',sets:[{reps:15,rir:2,rest:'2 min',quality:'Propre'},{reps:15,rir:2,rest:'2 min',quality:'Propre'}]}
-  ],
-  Jeudi:[
-    {name:'Hip Thrust',weight:35,perSide:false,muscles:'Fessiers',target:'2 × 10–12',notes:'',sets:[{reps:10,rir:1.5,rest:'2 min',quality:'Propre'},{reps:10,rir:1.5,rest:'2 min',quality:'Propre'}]},
-    {name:'Leg Curl',weight:59,perSide:false,muscles:'Ischios',target:'2 × 10–12',notes:'',sets:[{reps:10,rir:1.5,rest:'2 min',quality:'Propre'},{reps:10,rir:1.5,rest:'2 min',quality:'Propre'}]},
-    {name:'Leg Extension',weight:59,perSide:false,muscles:'Quadriceps',target:'2 × 10–12',notes:'',sets:[{reps:10,rir:1.5,rest:'2 min',quality:'Propre'},{reps:10,rir:1.5,rest:'2 min',quality:'Propre'}]},
-    {name:'Adducteurs',weight:52,perSide:false,muscles:'Adducteurs',target:'2 × 10–12',notes:'',sets:[{reps:10,rir:1.5,rest:'2 min',quality:'Propre'},{reps:10,rir:1.5,rest:'2 min',quality:'Propre'}]},
-    {name:'Abducteurs',weight:59,perSide:false,muscles:'Abducteurs',target:'2 × 10–12',notes:'',sets:[{reps:10,rir:1.5,rest:'2 min',quality:'Propre'},{reps:10,rir:1.5,rest:'2 min',quality:'Propre'}]},
-    {name:'Mollets machine',weight:80.1,perSide:false,muscles:'Mollets',target:'2 × 10–12',notes:'',sets:[{reps:10,rir:1.5,rest:'2 min',quality:'Propre'},{reps:10,rir:1.5,rest:'2 min',quality:'Propre'}]}
-  ],
-  Vendredi:[
-    {name:'Tirage vertical prise neutre',weight:62.55,perSide:false,muscles:'Dos largeur',target:'2 × 10–12',notes:'',sets:[{reps:10,rir:1.5,rest:'2 min',quality:'Propre'},{reps:10,rir:1.5,rest:'2 min',quality:'Propre'}]},
-    {name:'Rowing machine biset',weight:47.5,perSide:false,muscles:'Dos',target:'2 × 10–12',notes:'',sets:[{reps:10,rir:1.5,rest:'3 min',quality:'Propre'},{reps:10,rir:1.5,rest:'3 min',quality:'Propre'}]},
-    {name:'Élévations latérales à la poulie',weight:5.75,perSide:false,muscles:'Épaules',target:'2 × 12–15',notes:'',sets:[{reps:12,rir:1,rest:'2 min',quality:'Propre'},{reps:12,rir:1,rest:'2 min',quality:'Propre'}]},
-    {name:'Oiseau machine ou poulie',weight:0,perSide:false,muscles:'Épaules',target:'2 × 12–15',notes:'',sets:[{reps:12,rir:1.5,rest:'2 min',quality:'Propre'},{reps:12,rir:1.5,rest:'2 min',quality:'Propre'}]},
-    {name:'Curl biceps machine',weight:32,perSide:false,muscles:'Biceps',target:'2 × 8–12',notes:'',sets:[{reps:8,rir:1.5,rest:'2 min',quality:'Propre'},{reps:8,rir:1.5,rest:'2 min',quality:'Propre'}]},
-    {name:'Dips machine',weight:64,perSide:false,muscles:'Triceps',target:'2 × 10–12',notes:'',sets:[{reps:10,rir:1.5,rest:'2 min',quality:'Propre'},{reps:10,rir:1.5,rest:'2 min',quality:'Propre'}]}
-  ],
-  Dimanche:[
-    {name:'Hip Thrust',weight:35,perSide:false,muscles:'Fessiers',target:'2 × 10–12',notes:'',sets:[{reps:10,rir:1.5,rest:'2 min',quality:'Propre'},{reps:10,rir:1.5,rest:'2 min',quality:'Propre'}]},
-    {name:'Leg Extension',weight:59,perSide:false,muscles:'Quadriceps',target:'2 × 10–12',notes:'',sets:[{reps:10,rir:1.5,rest:'2 min',quality:'Propre'},{reps:10,rir:1.5,rest:'2 min',quality:'Propre'}]},
-    {name:'Leg Curl',weight:59,perSide:false,muscles:'Ischios',target:'2 × 10–12',notes:'',sets:[{reps:10,rir:1.5,rest:'2 min',quality:'Propre'},{reps:10,rir:1.5,rest:'2 min',quality:'Propre'}]},
-    {name:'Mollets machine',weight:80.1,perSide:false,muscles:'Mollets',target:'2 × 10–12',notes:'',sets:[{reps:10,rir:1.5,rest:'2 min',quality:'Propre'},{reps:10,rir:1.5,rest:'2 min',quality:'Propre'}]},
-    {name:'Incline Chest Press',weight:45,perSide:true,muscles:'Pectoraux',target:'2 × 8–10',notes:'',sets:[{reps:8,rir:1.5,rest:'2–3 min',quality:'Propre'},{reps:8,rir:1.5,rest:'2–3 min',quality:'Propre'}]},
-    {name:'Pec Fly',weight:79,perSide:false,muscles:'Pectoraux',target:'1 × 12–15',notes:'',sets:[{reps:12,rir:1.5,rest:'2 min',quality:'Propre'}]},
-    {name:'Abdominaux à la poulie',weight:31.5,perSide:false,muscles:'Abdominaux',target:'2 × 10–15',notes:'',sets:[{reps:10,rir:2.5,rest:'2 min',quality:'Propre'},{reps:10,rir:2.5,rest:'2 min',quality:'Propre'}]}
-  ]
+
+const PROGRAMS = {
+  standard: {
+    name: 'Programme standard',
+    days: [
+      ['Lundi','Dos largeur / Pectoraux A'],
+      ['Mardi','Épaules / Bras A'],
+      ['Mercredi','Repos'],
+      ['Jeudi','Jambes A'],
+      ['Vendredi','Dos largeur / Épaules / Bras B'],
+      ['Samedi','Repos'],
+      ['Dimanche','Jambes B / Pectoraux B']
+    ],
+    templates: {
+      Lundi:[
+        {name:'Pull-over barre coudée',weight:24.8,perSide:false,muscles:'Dos largeur',target:'2 × 15–20 • RIR 2',notes:'',sets:[{reps:15,rir:3,rest:'2 min',quality:'Propre'},{reps:15,rir:2,rest:'2 min',quality:'Propre'}]},
+        {name:'Tirage vertical prise neutre',weight:62.55,perSide:false,muscles:'Dos largeur',target:'3 × 10–12 • RIR 1–2',notes:'',sets:[{reps:13,rir:2,rest:'2 min',quality:'Propre'},{reps:13,rir:1,rest:'2 min',quality:'Propre'},{reps:13,rir:0,rest:'2 min',quality:'Triche'}]},
+        {name:'Incline Chest Press',weight:45,perSide:true,muscles:'Pectoraux',target:'2 × 8–10 • RIR 1–2',notes:'Réglage : 5 visible',sets:[{reps:10,rir:0,rest:'2–3 min',quality:'Propre'},{reps:10,rir:0,rest:'2–3 min',quality:'Propre'}]},
+        {name:'Pec Fly',weight:86,perSide:false,muscles:'Pectoraux',target:'1 × 10–12 • RIR 1–2',notes:'',sets:[{reps:11,rir:0,rest:'2 min',quality:'Propre'}]},
+        {name:'Abdominaux à la poulie',weight:31.5,perSide:false,muscles:'Abdominaux',target:'2 × 10–15 • RIR 2–3',notes:'',sets:[{reps:12,rir:1,rest:'2 min',quality:'Propre'},{reps:12,rir:1,rest:'2 min',quality:'Propre'}]}
+      ],
+      Mardi:[
+        {name:'Élévations latérales à la poulie',weight:5.75,perSide:false,muscles:'Épaules',target:'2 × 12–15 • RIR 1',notes:'Broche 4',sets:[{reps:13,rir:2,rest:'2 min',quality:'Propre'},{reps:15,rir:1,rest:'2 min',quality:'Propre'}]},
+        {name:'Shoulder Press machine',weight:30,perSide:true,muscles:'Épaules',target:'2 × 8–12 • RIR 1–2',notes:'Position 4',sets:[{reps:12,rir:1,rest:'3 min',quality:'Propre'},{reps:12,rir:0,rest:'3 min',quality:'Propre'}]},
+        {name:'Curl incliné haltères',weight:10,perSide:true,muscles:'Biceps',target:'2 × 10–12 • RIR 1–2',notes:'',sets:[{reps:12,rir:2,rest:'2 min',quality:'Propre'},{reps:12,rir:1,rest:'2 min',quality:'Propre'}]},
+        {name:'Curl marteau haltères',weight:16,perSide:true,muscles:'Biceps',target:'1 × 10–12 • RIR 1–2',notes:'',sets:[{reps:12,rir:2,rest:'2 min',quality:'Propre'}]},
+        {name:'Extension triceps à la poulie – barre EZ',weight:22.5,perSide:false,muscles:'Triceps',target:'2 × 10–15 • RIR 1–2',notes:'',sets:[{reps:15,rir:1,rest:'2 min',quality:'Propre'},{reps:15,rir:0,rest:'2 min',quality:'Propre'}]},
+        {name:'Extension triceps devant à la poulie – barre EZ',weight:22.5,perSide:false,muscles:'Triceps',target:'2 × 12–15 • RIR 1–2',notes:'',sets:[{reps:15,rir:2,rest:'2 min',quality:'Propre'},{reps:15,rir:2,rest:'2 min',quality:'Propre'}]}
+      ],
+      Jeudi:[
+        {name:'Hip Thrust',weight:35,perSide:false,muscles:'Fessiers',target:'2 × 10–12',notes:'',sets:[{reps:10,rir:1.5,rest:'2 min',quality:'Propre'},{reps:10,rir:1.5,rest:'2 min',quality:'Propre'}]},
+        {name:'Leg Curl',weight:59,perSide:false,muscles:'Ischios',target:'2 × 10–12',notes:'',sets:[{reps:10,rir:1.5,rest:'2 min',quality:'Propre'},{reps:10,rir:1.5,rest:'2 min',quality:'Propre'}]},
+        {name:'Leg Extension',weight:59,perSide:false,muscles:'Quadriceps',target:'2 × 10–12',notes:'',sets:[{reps:10,rir:1.5,rest:'2 min',quality:'Propre'},{reps:10,rir:1.5,rest:'2 min',quality:'Propre'}]},
+        {name:'Adducteurs',weight:52,perSide:false,muscles:'Adducteurs',target:'2 × 10–12',notes:'',sets:[{reps:10,rir:1.5,rest:'2 min',quality:'Propre'},{reps:10,rir:1.5,rest:'2 min',quality:'Propre'}]},
+        {name:'Abducteurs',weight:59,perSide:false,muscles:'Abducteurs',target:'2 × 10–12',notes:'',sets:[{reps:10,rir:1.5,rest:'2 min',quality:'Propre'},{reps:10,rir:1.5,rest:'2 min',quality:'Propre'}]},
+        {name:'Mollets machine',weight:80.1,perSide:false,muscles:'Mollets',target:'2 × 10–12',notes:'',sets:[{reps:10,rir:1.5,rest:'2 min',quality:'Propre'},{reps:10,rir:1.5,rest:'2 min',quality:'Propre'}]}
+      ],
+      Vendredi:[
+        {name:'Tirage vertical prise neutre',weight:62.55,perSide:false,muscles:'Dos largeur',target:'2 × 10–12',notes:'',sets:[{reps:10,rir:1.5,rest:'2 min',quality:'Propre'},{reps:10,rir:1.5,rest:'2 min',quality:'Propre'}]},
+        {name:'Rowing machine biset',weight:47.5,perSide:false,muscles:'Dos',target:'2 × 10–12',notes:'',sets:[{reps:10,rir:1.5,rest:'3 min',quality:'Propre'},{reps:10,rir:1.5,rest:'3 min',quality:'Propre'}]},
+        {name:'Élévations latérales à la poulie',weight:5.75,perSide:false,muscles:'Épaules',target:'2 × 12–15',notes:'',sets:[{reps:12,rir:1,rest:'2 min',quality:'Propre'},{reps:12,rir:1,rest:'2 min',quality:'Propre'}]},
+        {name:'Oiseau machine ou poulie',weight:0,perSide:false,muscles:'Épaules',target:'2 × 12–15',notes:'',sets:[{reps:12,rir:1.5,rest:'2 min',quality:'Propre'},{reps:12,rir:1.5,rest:'2 min',quality:'Propre'}]},
+        {name:'Curl biceps machine',weight:32,perSide:false,muscles:'Biceps',target:'2 × 8–12',notes:'',sets:[{reps:8,rir:1.5,rest:'2 min',quality:'Propre'},{reps:8,rir:1.5,rest:'2 min',quality:'Propre'}]},
+        {name:'Dips machine',weight:64,perSide:false,muscles:'Triceps',target:'2 × 10–12',notes:'',sets:[{reps:10,rir:1.5,rest:'2 min',quality:'Propre'},{reps:10,rir:1.5,rest:'2 min',quality:'Propre'}]}
+      ],
+      Dimanche:[
+        {name:'Hip Thrust',weight:35,perSide:false,muscles:'Fessiers',target:'2 × 10–12',notes:'',sets:[{reps:10,rir:1.5,rest:'2 min',quality:'Propre'},{reps:10,rir:1.5,rest:'2 min',quality:'Propre'}]},
+        {name:'Leg Extension',weight:59,perSide:false,muscles:'Quadriceps',target:'2 × 10–12',notes:'',sets:[{reps:10,rir:1.5,rest:'2 min',quality:'Propre'},{reps:10,rir:1.5,rest:'2 min',quality:'Propre'}]},
+        {name:'Leg Curl',weight:59,perSide:false,muscles:'Ischios',target:'2 × 10–12',notes:'',sets:[{reps:10,rir:1.5,rest:'2 min',quality:'Propre'},{reps:10,rir:1.5,rest:'2 min',quality:'Propre'}]},
+        {name:'Mollets machine',weight:80.1,perSide:false,muscles:'Mollets',target:'2 × 10–12',notes:'',sets:[{reps:10,rir:1.5,rest:'2 min',quality:'Propre'},{reps:10,rir:1.5,rest:'2 min',quality:'Propre'}]},
+        {name:'Incline Chest Press',weight:45,perSide:true,muscles:'Pectoraux',target:'2 × 8–10',notes:'',sets:[{reps:8,rir:1.5,rest:'2–3 min',quality:'Propre'},{reps:8,rir:1.5,rest:'2–3 min',quality:'Propre'}]},
+        {name:'Pec Fly',weight:79,perSide:false,muscles:'Pectoraux',target:'1 × 12–15',notes:'',sets:[{reps:12,rir:1.5,rest:'2 min',quality:'Propre'}]},
+        {name:'Abdominaux à la poulie',weight:31.5,perSide:false,muscles:'Abdominaux',target:'2 × 10–15',notes:'',sets:[{reps:10,rir:2.5,rest:'2 min',quality:'Propre'},{reps:10,rir:2.5,rest:'2 min',quality:'Propre'}]}
+      ]
+    }
+  },
+  blessure: {
+    name: 'programme blessure',
+    days: [
+      ['Lundi','Dos / Pectoraux / Abdominaux'],
+      ['Mardi','Épaules / Biceps / Triceps'],
+      ['Mercredi','Repos'],
+      ['Jeudi','Dos / Pectoraux / Abdominaux'],
+      ['Vendredi','Épaules / Biceps / Triceps'],
+      ['Samedi','Repos'],
+      ['Dimanche','Repos']
+    ],
+    templates: {
+      Lundi:[
+        {name:'Pull-over barre coudée',weight:24.8,perSide:false,muscles:'Dos largeur',target:'2 × 15–20 • RIR 1–2',notes:'',sets:[{reps:15,rir:1.5,rest:'2 min',quality:'Propre'},{reps:15,rir:1.5,rest:'2 min',quality:'Propre'}]},
+        {name:'Tirage vertical prise neutre',weight:62.55,perSide:false,muscles:'Dos largeur',target:'3 × 10–12 • RIR 1–2',notes:'',sets:[{reps:10,rir:1.5,rest:'3 min',quality:'Propre'},{reps:10,rir:1.5,rest:'3 min',quality:'Propre'},{reps:10,rir:1.5,rest:'3 min',quality:'Propre'}]},
+        {name:'Incline Chest Press',weight:45,perSide:true,muscles:'Pectoraux',target:'2 × 8–10 • RIR 1–2',notes:'Réglage : 5 visible',sets:[{reps:8,rir:1.5,rest:'3 min',quality:'Propre'},{reps:8,rir:1.5,rest:'3 min',quality:'Propre'}]},
+        {name:'Pec Fly',weight:86,perSide:false,muscles:'Pectoraux',target:'1 × 10–12 • RIR 1–2',notes:'',sets:[{reps:10,rir:1.5,rest:'2 min',quality:'Propre'}]},
+        {name:'Abdominaux à la poulie',weight:31.5,perSide:false,muscles:'Abdominaux',target:'2 × 10–15 • RIR 2–3',notes:'',sets:[{reps:10,rir:2.5,rest:'2 min',quality:'Propre'},{reps:10,rir:2.5,rest:'2 min',quality:'Propre'}]}
+      ],
+      Mardi:[
+        {name:'Élévations latérales à la poulie',weight:5.75,perSide:false,muscles:'Épaules',target:'2 × 12–17 • RIR 1',notes:'Réglage : broche 4 dans le trou',sets:[{reps:12,rir:1,rest:'2 min',quality:'Propre'},{reps:12,rir:1,rest:'2 min',quality:'Propre'}]},
+        {name:'Shoulder Press machine',weight:30,perSide:true,muscles:'Épaules',target:'2 × 8–15 • RIR 1–2',notes:'Réglage : 4 visible',sets:[{reps:8,rir:1.5,rest:'3 min',quality:'Propre'},{reps:8,rir:1.5,rest:'3 min',quality:'Propre'}]},
+        {name:'Curl incliné haltères',weight:12,perSide:true,muscles:'Biceps',target:'2 × 8–10 • RIR 1–2',notes:'',sets:[{reps:8,rir:1.5,rest:'2 min',quality:'Propre'},{reps:8,rir:1.5,rest:'2 min',quality:'Propre'}]},
+        {name:'Curl marteau',weight:16,perSide:true,muscles:'Biceps',target:'1 × 10–12 • RIR 1–2',notes:'',sets:[{reps:10,rir:1.5,rest:'2 min',quality:'Propre'}]},
+        {name:'Extension triceps à la poulie haute (barre front)',weight:27,perSide:false,muscles:'Triceps',target:'2 × 10–15 • RIR 1–2',notes:'',sets:[{reps:10,rir:1.5,rest:'2 min',quality:'Propre'},{reps:10,rir:1.5,rest:'2 min',quality:'Propre'}]},
+        {name:'Extension triceps barre EZ à la poulie',weight:27,perSide:false,muscles:'Triceps',target:'2 × 12–15 • RIR 1–2',notes:'',sets:[{reps:12,rir:1.5,rest:'2 min',quality:'Propre'},{reps:12,rir:1.5,rest:'2 min',quality:'Propre'}]}
+      ],
+      Jeudi:[
+        {name:'Seated Row (rowing assis)',weight:47.5,perSide:false,muscles:'Dos épaisseur',target:'2 × 10–12 • RIR 1–2',notes:'Réglage : buste 2 / siège 4 • Cible : épaisseur du dos',sets:[{reps:10,rir:1.5,rest:'3 min',quality:'Propre'},{reps:10,rir:1.5,rest:'3 min',quality:'Propre'}]},
+        {name:'Tirage diagonal haut vers les côtes, à un bras',weight:0,perSide:true,muscles:'Rhomboïdes / Trapèzes moyens / Haut du dos',target:'2 × 10–12 par bras • RIR 1–2',notes:"Poulie : légèrement au-dessus de la hauteur des épaules • Poignée : simple en D • Trajectoire : coude vers l'arrière et légèrement vers l'extérieur, poignée vers les côtes",sets:[{reps:10,rir:1.5,rest:'2 min',quality:'Propre'},{reps:10,rir:1.5,rest:'2 min',quality:'Propre'}]},
+        {name:'Pec Fly',weight:79,perSide:false,muscles:'Pectoraux',target:'1 × 12–15 • RIR 1–2',notes:'',sets:[{reps:12,rir:1.5,rest:'2 min',quality:'Propre'}]},
+        {name:'Incline Chest Press',weight:45,perSide:true,muscles:'Pectoraux',target:'2 × 8–10 • RIR 1–2',notes:'',sets:[{reps:8,rir:1.5,rest:'3 min',quality:'Propre'},{reps:8,rir:1.5,rest:'3 min',quality:'Propre'}]},
+        {name:'Abdominaux à la poulie',weight:31.5,perSide:false,muscles:'Abdominaux',target:'2 × 10–15 • RIR 2–3',notes:'',sets:[{reps:10,rir:2.5,rest:'2 min',quality:'Propre'},{reps:10,rir:2.5,rest:'2 min',quality:'Propre'}]}
+      ],
+      Vendredi:[
+        {name:'Élévations latérales à la poulie',weight:5.75,perSide:false,muscles:'Épaules',target:'2 × 12–17 • RIR 1',notes:'',sets:[{reps:12,rir:1,rest:'2 min',quality:'Propre'},{reps:12,rir:1,rest:'2 min',quality:'Propre'}]},
+        {name:'Oiseau à la machine ou à la poulie',weight:0,perSide:false,muscles:'Deltoïdes postérieurs',target:'2 × 12–15 • RIR 1–2',notes:'Cible : deltoïdes postérieurs',sets:[{reps:12,rir:1.5,rest:'2 min',quality:'Propre'},{reps:12,rir:1.5,rest:'2 min',quality:'Propre'}]},
+        {name:'Curl biceps machine',weight:32,perSide:false,muscles:'Biceps',target:'2 × 8–12 • RIR 1–2',notes:'',sets:[{reps:8,rir:1.5,rest:'2 min',quality:'Propre'},{reps:8,rir:1.5,rest:'2 min',quality:'Propre'}]},
+        {name:'Dips machine',weight:64,perSide:false,muscles:'Triceps',target:'2 × 10–12 • RIR 1–2',notes:'Réglage siège : 5',sets:[{reps:10,rir:1.5,rest:'2 min',quality:'Propre'},{reps:10,rir:1.5,rest:'2 min',quality:'Propre'}]}
+      ]
+    }
+  }
 };
 
 const ALTERNATIVES_DB = {
@@ -480,9 +543,13 @@ const SKIP_WORDS = ['pas pu','impossible','saute','sauté','skip','annule','annu
 
 let db=loadDB(),editingId=null,savingSession=false,chartMetric='weight',draftTimer=null;
 
+const getActiveProgram=()=>PROGRAMS[db.activeProgram]||PROGRAMS.standard;
+const getDays=()=>getActiveProgram().days;
+const getTemplates=()=>getActiveProgram().templates;
+
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const dateToday=()=>{const n=new Date();return new Date(n.getTime()-n.getTimezoneOffset()*60000).toISOString().slice(0,10)};
-const todayDayName=()=>{const d=new Date().getDay();return DAYS[d===0?6:d-1][0]};
+const todayDayName=()=>{const d=new Date().getDay();const days=getDays();return days[d===0?6:d-1][0]};
 const fmt=n=>Number(n||0).toLocaleString('fr-FR',{maximumFractionDigits:2});
 const fmtSigned=(n,s='')=>{const v=Number(n||0);return Math.abs(v)<1e-9?'0'+s:(v>0?'+':'')+fmt(v)+s};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -490,10 +557,12 @@ const fmtDate=d=>{const x=new Date(d+'T12:00:00');return isNaN(x)?d:x.toLocaleDa
 
 function normalizeDB(p){
   const raw=Array.isArray(p)?p:(p?.sessions||[]);
+  const activeProgram=PROGRAMS[p?.activeProgram]?p.activeProgram:'standard';
   return{
+    activeProgram,
     activePainZone: String(p?.activePainZone||''),
     sessions:raw.filter(Boolean).map((s,i)=>({
-      id:String(s.id||'s_'+i),date:s.date||dateToday(),day:s.day||DAYS[0][0],
+      id:String(s.id||'s_'+i),date:s.date||dateToday(),day:s.day||'Lundi',
       feeling:String(s.feeling||''),notes:String(s.notes||''),offProgram:Boolean(s.offProgram),
       painZone:String(s.painZone||''),
       exercises:(s.exercises||[]).filter(e=>e?.name).map(e=>({
@@ -505,14 +574,14 @@ function normalizeDB(p){
     }))
   };
 }
-function loadDB(){try{const r=localStorage.getItem(KEY)||localStorage.getItem('hypertrophy_tracker_v1');return r?normalizeDB(JSON.parse(r)):{activePainZone:'',sessions:[]}}catch(_){return{activePainZone:'',sessions:[]}}}
+function loadDB(){try{const r=localStorage.getItem(KEY)||localStorage.getItem('hypertrophy_tracker_v1');return r?normalizeDB(JSON.parse(r)):{activeProgram:'standard',activePainZone:'',sessions:[]}}catch(_){return{activeProgram:'standard',activePainZone:'',sessions:[]}}}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(_){toast('Stockage indisponible')}}
 function toast(m){const e=document.getElementById('toast');e.textContent=m;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2200)}
 function openModal(t,b,actions=[]){document.getElementById('modalTitle').textContent=t;document.getElementById('modalBody').innerHTML=b;const a=document.getElementById('modalActions');a.innerHTML='';actions.forEach(x=>{const btn=document.createElement('button');btn.type='button';btn.className=x.cls||'secondary';btn.textContent=x.label;btn.onclick=()=>{x.onClick?.();closeModal()};a.appendChild(btn)});document.getElementById('appModal').classList.add('open')}
 function closeModal(){document.getElementById('appModal').classList.remove('open')}
 
 const sortDesc=l=>[...l].sort((a,b)=>b.date.localeCompare(a.date)||String(b.id).localeCompare(String(a.id)));
-const sortAsc=l=>[...l].sort((a,b)=>a.date.localeCompare(b.date)||String(a.id).localeCompare(String(a.id)));
+const sortAsc=l=>[...l].sort((a,b)=>a.date.localeCompare(b.date)||String(a.id).localeCompare(String(b.id)));
 const tonnage=e=>e.status==='skipped'?0:Number(e.weight||0)*(e.perSide?2:1)*(e.sets||[]).reduce((a,s)=>a+Number(s.reps||0),0);
 const sessionTonnage=s=>(s.exercises||[]).reduce((a,e)=>a+tonnage(e),0);
 const avgRir=s=>{const v=s.exercises.flatMap(e=>e.sets.map(x=>x.rir).filter(r=>r!==null&&r!==undefined));return v.length?v.reduce((a,b)=>a+Number(b),0)/v.length:null};
@@ -598,12 +667,39 @@ function openLogTab(){
   startSessionForDay(todayDayName());
 }
 
+function syncProgramSelectors(){
+  const dash=document.getElementById('programSelectDash');
+  const data=document.getElementById('programSelectData');
+  if(dash)dash.value=db.activeProgram;
+  if(data)data.value=db.activeProgram;
+}
+
+function refreshDaySelects(){
+  const days=getDays();
+  const prevDay=document.getElementById('daySelect').value;
+  document.getElementById('daySelect').innerHTML=days.map(d=>`<option value="${esc(d[0])}">${esc(d[0])} — ${esc(d[1])}</option>`).join('');
+  document.getElementById('daySelect').value=days.some(d=>d[0]===prevDay)?prevDay:todayDayName();
+  const prevFilter=document.getElementById('dayFilter').value;
+  document.getElementById('dayFilter').innerHTML='<option value="">Tous</option>'+days.map(d=>`<option>${esc(d[0])}</option>`).join('');
+  document.getElementById('dayFilter').value=prevFilter;
+}
+
+function switchProgram(progKey){
+  if(!PROGRAMS[progKey])return;
+  db.activeProgram=progKey;
+  persist();
+  syncProgramSelectors();
+  refreshDaySelects();
+  renderDash();
+  renderProgram();
+  toast('Programme activé : '+PROGRAMS[progKey].name);
+}
+
 function init(){
   document.getElementById('sessionDate').value=dateToday();
-  document.getElementById('daySelect').innerHTML=DAYS.map(d=>`<option value="${esc(d[0])}">${esc(d[0])} — ${esc(d[1])}</option>`).join('');
-  document.getElementById('daySelect').value=todayDayName();
+  syncProgramSelectors();
+  refreshDaySelects();
   document.getElementById('activePainZone').value=db.activePainZone||'';
-  document.getElementById('dayFilter').innerHTML='<option value="">Tous</option>'+DAYS.map(d=>`<option>${esc(d[0])}</option>`).join('');
   document.getElementById('week').addEventListener('click',e=>{const w=e.target.closest('.week-item[data-day]');if(w)startSessionForDay(w.dataset.day)});
   document.getElementById('log').addEventListener('input',()=>{clearTimeout(draftTimer);draftTimer=setTimeout(saveDraft,250)});
   refreshFilters();renderDash();renderHistory();renderProgram();buildForm(buildDayExercises(todayDayName()));restoreDraft();updatePainPill();
@@ -657,6 +753,7 @@ function resetDraftToTemplate(){
 
 function renderDash(){
   updatePainPill();
+  syncProgramSelectors();
   const painCard=document.getElementById('painBannerCard');
   const z=db.activePainZone;
   const recentPainEx=sortDesc(db.sessions).flatMap(s=>(s.exercises||[]).filter(e=>e.status==='pain'||e.status==='skipped').map(e=>({date:s.date,e}))).slice(0,3);
@@ -688,8 +785,10 @@ function renderDash(){
       ${rir!==null?` • RIR moyen : <b>${fmt(rir)}</b>`:''}</div>`;
   }
   const today=todayDayName();
-  document.getElementById('week').innerHTML=DAYS.map(d=>{
-    const tpl=PROGRAM_TEMPLATES[d[0]]||[];
+  const days=getDays();
+  const templates=getTemplates();
+  document.getElementById('week').innerHTML=days.map(d=>{
+    const tpl=templates[d[0]]||[];
     const affected=z?tpl.filter(e=>isExerciseAffectedByZone(e,z)).length:0;
     return `<div class="week-item" data-day="${esc(d[0])}"><div><b>${esc(d[0])}</b><div class="tiny">${esc(d[1])}${affected?` • <span class="gold">${affected} à adapter</span>`:''}</div></div>${d[0]===today?'<span class="today-tag">Aujourd\'hui</span>':(d[1]==='Repos'?'<span class="rest-tag">Repos</span>':'')}</div>`;
   }).join('');
@@ -739,7 +838,7 @@ function restoreDraft(){
 }
 
 function buildDayExercises(day){
-  const tpl=PROGRAM_TEMPLATES[day];
+  const tpl=getTemplates()[day];
   const prev=sortDesc(db.sessions).find(s=>s.day===day&&!s.offProgram);
   if(!tpl)return prev?.exercises||[];
   return tpl.map(t=>{
@@ -1081,7 +1180,9 @@ function renderAnalysis(){
 }
 
 function renderProgram(){
-  programDetails.innerHTML=DAYS.map(d=>`<div class="session-item"><b>${esc(d[0])}</b><div class="tiny">${esc(d[1])}</div></div>`).join('');
+  syncProgramSelectors();
+  const days=getDays();
+  programDetails.innerHTML=days.map(d=>`<div class="session-item"><b>${esc(d[0])}</b><div class="tiny">${esc(d[1])}</div></div>`).join('');
 }
 function exportData(){
   const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));
@@ -1097,7 +1198,7 @@ function copyLastSessionText(){
 function importData(){
   const f=importFile.files[0];if(!f)return;
   const r=new FileReader();
-  r.onload=()=>{try{const n=normalizeDB(JSON.parse(r.result));db=n;document.getElementById('activePainZone').value=db.activePainZone||'';persist();updatePainPill();refreshFilters();renderDash();renderHistory();renderAnalysis();toast('Importé')}catch(_){toast('JSON invalide')}};
+  r.onload=()=>{try{const n=normalizeDB(JSON.parse(r.result));db=n;document.getElementById('activePainZone').value=db.activePainZone||'';persist();syncProgramSelectors();refreshDaySelects();updatePainPill();refreshFilters();renderDash();renderHistory();renderAnalysis();renderProgram();toast('Importé')}catch(_){toast('JSON invalide')}};
   r.readAsText(f);
 }
 init();
