@@ -54,6 +54,7 @@ header{
 .brand{font-weight:900;letter-spacing:.6px;font-size:17px}
 .brand span{color:var(--red)}
 .sub{font-size:10px;color:var(--gold);letter-spacing:1.2px;margin-top:2px;font-weight:700;text-transform:uppercase}
+.header-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .draft-pill{
   display:none;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;
   background:rgba(61,220,151,.15);border:1px solid rgba(61,220,151,.36);
@@ -61,6 +62,12 @@ header{
 }
 .draft-pill::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--green)}
 .draft-pill.show{display:inline-flex}
+.pain-pill{
+  display:none;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;
+  background:rgba(255,155,70,.16);border:1px solid rgba(255,155,70,.4);
+  color:#ffb066;font-size:11px;font-weight:750;cursor:pointer;
+}
+.pain-pill.show{display:inline-flex}
 main{max-width:780px;margin:0 auto;padding:14px}
 .view{display:none}.view.active{display:block;animation:fadeIn .18s ease}
 @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
@@ -74,6 +81,10 @@ p{margin:0 0 8px;line-height:1.5}
   border:1px solid var(--line);border-radius:var(--radius);
   padding:16px 17px;margin:10px 0;
   box-shadow:0 14px 34px rgba(0,0,0,.35);
+}
+.pain-card{
+  background:linear-gradient(180deg,rgba(56,31,20,.72) 0%,rgba(24,16,18,.94) 100%);
+  border:1px solid rgba(255,155,70,.38);
 }
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
 .stat{
@@ -123,13 +134,30 @@ input,select,textarea{
 .check-row input[type="checkbox"]{width:20px;height:20px;margin:0;accent-color:var(--gold);flex-shrink:0}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .exercise{background:rgba(14,17,26,.9);border:1px solid var(--line);border-radius:20px;padding:15px;margin:12px 0}
-.exhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.exercise.status-pain{border-color:rgba(255,155,70,.55);background:rgba(36,20,16,.9)}
+.exercise.status-skipped{border-color:rgba(255,59,74,.5);opacity:.82}
+.exhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
 .exnum{font-size:11px;font-weight:900;color:var(--red);text-transform:uppercase;letter-spacing:.9px}
 .step-row{display:flex;gap:6px;margin-top:6px}
 .step-btn{min-height:36px;padding:6px 10px;font-size:13px;border-radius:11px}
 .sets{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:8px}
 .sets label{font-size:10px;margin:0 0 3px;text-align:center}
 .sets input,.sets select{padding:9px 4px;text-align:center;font-size:14px}
+.alt-box{
+  margin-top:10px;padding:11px 12px;border-radius:14px;
+  background:rgba(255,202,100,.08);border:1px solid rgba(255,202,100,.28);
+  font-size:12.5px;line-height:1.45;
+}
+.alt-chip{
+  display:inline-flex;align-items:center;gap:6px;margin:6px 6px 0 0;padding:6px 10px;
+  border-radius:11px;background:rgba(255,202,100,.18);color:var(--gold);
+  border:1px solid rgba(255,202,100,.42);font-size:11.5px;font-weight:750;cursor:pointer;
+}
+.detection-banner{
+  display:none;margin-top:10px;padding:10px 12px;border-radius:14px;
+  background:rgba(255,155,70,.14);border:1px solid rgba(255,155,70,.42);font-size:12.5px;
+}
+.detection-banner.show{display:block}
 .session-item{padding:12px 2px;border-bottom:1px solid var(--line)}
 .session-item:last-child{border:0}
 .session-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
@@ -172,7 +200,10 @@ input,select,textarea{
     <div class="brand">HYPERTROPHY <span>TRACKER</span></div>
     <div class="sub">Low Volume • High Intensity</div>
   </div>
-  <div id="draftPill" class="draft-pill">Brouillon actif</div>
+  <div class="header-right">
+    <button type="button" id="painPill" class="pain-pill" onclick="show('analysis');setAnalysisTab('sessions')">Zone sensible</button>
+    <div id="draftPill" class="draft-pill">Brouillon actif</div>
+  </div>
 </header>
 
 <main>
@@ -183,6 +214,8 @@ input,select,textarea{
       <div class="stat"><span class="tiny">Dernier tonnage</span><b id="statTonnage" class="red">—</b></div>
       <div class="stat"><span class="tiny">Vs séance équivalente</span><b id="statDelta">—</b></div>
     </div>
+
+    <div id="painBannerCard" class="card pain-card" style="display:none"></div>
 
     <div class="card">
       <h2>Dernière séance</h2>
@@ -207,15 +240,31 @@ input,select,textarea{
       <div><b class="red">Modification active</b><div class="tiny">Mise à jour de cette séance.</div></div>
       <button type="button" class="secondary small-btn" onclick="cancelEdit()">Annuler</button>
     </div>
-    <div id="lastFullSessionReminder" class="card" style="display:none"></div>
 
     <div class="card">
       <div class="row">
         <div><label>Date</label><input id="sessionDate" type="date"></div>
         <div><label>Jour</label><select id="daySelect" onchange="onDaySelectChange()"></select></div>
       </div>
-      <label>Ressenti</label><input id="feeling" placeholder="Énergie, congestion, récupération…">
-      <label>Notes</label><textarea id="sessionNotes" rows="2" placeholder="Remarques…"></textarea>
+      <div class="row">
+        <div><label>Zone sensible active (continuité)</label>
+          <select id="activePainZone" onchange="onPainZoneChange()">
+            <option value="">Aucune</option>
+            <option value="genou">Genoux (sans flexion/extension complètes)</option>
+            <option value="epaule">Épaules</option>
+            <option value="dos">Dos / Lombaires</option>
+            <option value="coude">Coudes / Avant-bras</option>
+            <option value="hanche">Hanches / Fessiers</option>
+          </select>
+        </div>
+        <div><label>Ressenti</label><input id="feeling" placeholder="Ex : gêne genou gauche, fatigue…" oninput="runAutoDetection()"></div>
+      </div>
+      <label>Notes</label><textarea id="sessionNotes" rows="2" placeholder="Ex : douleur leg extension / leg curl, mollets sensibles…" oninput="runAutoDetection()"></textarea>
+      <div id="detectionBanner" class="detection-banner"></div>
+      <div class="buttonrow" style="margin-top:8px">
+        <button type="button" class="secondary small-btn" onclick="reactivateKneeExercises()">Réactiver exercices genoux</button>
+        <button type="button" class="secondary small-btn" onclick="resetDraftToTemplate()">Réinitialiser brouillon</button>
+      </div>
       <label class="check-row" for="offProgram">
         <input id="offProgram" type="checkbox">
         <span><b>Séance hors programme / ajustée</b><br><span class="tiny">Exclue des alertes de stagnation.</span></span>
@@ -244,12 +293,12 @@ input,select,textarea{
     <div id="historyList" class="card"></div>
   </section>
 
-  <!-- ANALYSE (SIMPLIFIÉE : 2 ONGLETS) -->
+  <!-- ANALYSE -->
   <section id="analysis" class="view">
     <h1>Analyse</h1>
     <div class="subtabs">
       <button type="button" class="active" data-sub="exercise" onclick="setAnalysisTab('exercise')">Par exercice</button>
-      <button type="button" data-sub="sessions" onclick="setAnalysisTab('sessions')">Séances & alertes</button>
+      <button type="button" data-sub="sessions" onclick="setAnalysisTab('sessions')">Séances, douleurs & alertes</button>
     </div>
 
     <div id="analysisTabExercise">
@@ -263,6 +312,10 @@ input,select,textarea{
     </div>
 
     <div id="analysisTabSessions" style="display:none">
+      <div class="card">
+        <h2>Douleurs & continuité</h2>
+        <div id="painContinuityList"></div>
+      </div>
       <div class="card">
         <h2>Tonnage par séance (vs exercices communs)</h2>
         <div id="sessionChartSlot"></div>
@@ -367,7 +420,65 @@ const PROGRAM_TEMPLATES={
   ]
 };
 
-let db=loadDB(),editingId=null,savingSession=false,chartMetric='weight',activeChartRows=[],draftTimer=null;
+const ALTERNATIVES_DB = {
+  genou: {
+    label: 'Genoux (éviter flexion/extension complète)',
+    matchers: ['leg extension', 'leg curl', 'mollets', 'quadriceps', 'ischios'],
+    byExercise: {
+      'leg extension': [
+        { name: 'Pause Leg Extension (évite extension complète)', muscles: 'Quadriceps', weight: 0, perSide: false, target: 'Repos temporaire', note: 'À éviter tant que flexion/extension complète douloureuse' },
+        { name: 'Abducteurs machine (maintien volume)', muscles: 'Fessiers', weight: 59, perSide: false, target: '2 × 15–20 • RIR 2', note: 'Compense une partie du volume bas du corps' }
+      ],
+      'leg curl': [
+        { name: 'Pause Leg Curl (évite flexion complète)', muscles: 'Ischios', weight: 0, perSide: false, target: 'Repos temporaire', note: 'À éviter tant que la flexion complète déclenche la douleur' },
+        { name: 'Adducteurs machine (si sans douleur)', muscles: 'Adducteurs', weight: 52, perSide: false, target: '2 × 12–15 • RIR 2', note: 'Tester sur 1 série légère d’abord' }
+      ],
+      'mollets machine': [
+        { name: 'Pause Mollets machine (charge axiale)', muscles: 'Mollets', weight: 0, perSide: false, target: 'Repos temporaire', note: 'Évite compression + fin de course' }
+      ]
+    },
+    fallback: [
+      { name: 'Abducteurs machine (sans douleur)', muscles: 'Fessiers', weight: 52, perSide: false, target: '2 × 15 • RIR 2', note: 'Option douce sans amplitude genou' }
+    ]
+  },
+  epaule: {
+    label: 'Épaules',
+    matchers: ['shoulder press', 'elevations laterales', 'oiseau', 'dips', 'epaules'],
+    byExercise: {
+      'shoulder press machine': [{ name: 'Landmine press / incliné très léger', muscles: 'Épaules', weight: 20, perSide: false, target: '2 × 10–12 • RIR 2', note: 'Angle neutre' }],
+      'elevations laterales a la poulie': [{ name: 'Élévations latérales buste penché léger', muscles: 'Épaules', weight: 4, perSide: false, target: '2 × 15 • RIR 2', note: 'Amplitude sans pincement' }]
+    },
+    fallback: [{ name: 'Rowing machine neutre', muscles: 'Dos', weight: 40, perSide: false, target: '2 × 12 • RIR 2', note: 'Maintien sans élévation' }]
+  },
+  dos: {
+    label: 'Dos / Lombaires',
+    matchers: ['pull over', 'rowing', 'tirage', 'dos'],
+    byExercise: {
+      'rowing machine biset': [{ name: 'Tirage vertical prise neutre (appui thorax)', muscles: 'Dos', weight: 55, perSide: false, target: '2 × 12 • RIR 2', note: 'Décharge lombaire' }]
+    },
+    fallback: [{ name: 'Gainage / tirage léger', muscles: 'Dos', weight: 0, perSide: false, target: '2 × 12', note: 'Éviter charge axiale' }]
+  },
+  coude: {
+    label: 'Coudes / Avant-bras',
+    matchers: ['curl', 'extension triceps', 'dips', 'biceps', 'triceps'],
+    byExercise: {
+      'curl incline halteres': [{ name: 'Curl prise neutre poulie basse', muscles: 'Biceps', weight: 15, perSide: false, target: '2 × 12–15 • RIR 2', note: 'Moins de tension tendineuse' }]
+    },
+    fallback: [{ name: 'Repos tendineux ciblé', muscles: 'Bras', weight: 0, perSide: false, target: 'Ajusté', note: 'Réduire volume bras' }]
+  },
+  hanche: {
+    label: 'Hanches / Fessiers',
+    matchers: ['hip thrust', 'adducteurs', 'abducteurs', 'fessiers'],
+    byExercise: {},
+    fallback: [{ name: 'Leg curl léger (si sans gêne)', muscles: 'Ischios', weight: 45, perSide: false, target: '2 × 12 • RIR 2', note: 'Adapter amplitude' }]
+  }
+};
+
+const KNEE_BLOCKED_NAMES = ['leg extension', 'leg curl', 'mollets machine'];
+const PAIN_WORDS = ['douleur','mal','gene','gêne','tendinite','pincement','inflammation','blessure','raideur','coince','coincé','genou','genoux'];
+const SKIP_WORDS = ['pas pu','impossible','saute','sauté','skip','annule','annulé','remplace','remplacé','evite','évite'];
+
+let db=loadDB(),editingId=null,savingSession=false,chartMetric='weight',draftTimer=null;
 
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const dateToday=()=>{const n=new Date();return new Date(n.getTime()-n.getTimezoneOffset()*60000).toISOString().slice(0,10)};
@@ -379,17 +490,22 @@ const fmtDate=d=>{const x=new Date(d+'T12:00:00');return isNaN(x)?d:x.toLocaleDa
 
 function normalizeDB(p){
   const raw=Array.isArray(p)?p:(p?.sessions||[]);
-  return{sessions:raw.filter(Boolean).map((s,i)=>({
-    id:String(s.id||'s_'+i),date:s.date||dateToday(),day:s.day||DAYS[0][0],
-    feeling:String(s.feeling||''),notes:String(s.notes||''),offProgram:Boolean(s.offProgram),
-    exercises:(s.exercises||[]).filter(e=>e?.name&&e?.sets?.length).map(e=>({
-      name:String(e.name).trim(),weight:Math.max(0,Number(e.weight)||0),perSide:Boolean(e.perSide),
-      muscles:String(e.muscles||''),target:String(e.target||''),notes:String(e.notes||''),
-      sets:e.sets.map(x=>({reps:Math.max(0,Number(x.reps)||0),rir:(x.rir===null||x.rir===''||x.rir===undefined)?null:Number(x.rir),rest:String(x.rest||''),quality:String(x.quality||'Propre')}))
+  return{
+    activePainZone: String(p?.activePainZone||''),
+    sessions:raw.filter(Boolean).map((s,i)=>({
+      id:String(s.id||'s_'+i),date:s.date||dateToday(),day:s.day||DAYS[0][0],
+      feeling:String(s.feeling||''),notes:String(s.notes||''),offProgram:Boolean(s.offProgram),
+      painZone:String(s.painZone||''),
+      exercises:(s.exercises||[]).filter(e=>e?.name).map(e=>({
+        name:String(e.name).trim(),weight:Math.max(0,Number(e.weight)||0),perSide:Boolean(e.perSide),
+        muscles:String(e.muscles||''),target:String(e.target||''),notes:String(e.notes||''),
+        status: ['normal','pain','skipped'].includes(e.status)?e.status:'normal',
+        sets:(e.sets||[]).map(x=>({reps:Math.max(0,Number(x.reps)||0),rir:(x.rir===null||x.rir===''||x.rir===undefined)?null:Number(x.rir),rest:String(x.rest||''),quality:String(x.quality||'Propre')}))
+      }))
     }))
-  }))};
+  };
 }
-function loadDB(){try{const r=localStorage.getItem(KEY)||localStorage.getItem('hypertrophy_tracker_v1');return r?normalizeDB(JSON.parse(r)):{sessions:[]}}catch(_){return{sessions:[]}}}
+function loadDB(){try{const r=localStorage.getItem(KEY)||localStorage.getItem('hypertrophy_tracker_v1');return r?normalizeDB(JSON.parse(r)):{activePainZone:'',sessions:[]}}catch(_){return{activePainZone:'',sessions:[]}}}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(_){toast('Stockage indisponible')}}
 function toast(m){const e=document.getElementById('toast');e.textContent=m;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2200)}
 function openModal(t,b,actions=[]){document.getElementById('modalTitle').textContent=t;document.getElementById('modalBody').innerHTML=b;const a=document.getElementById('modalActions');a.innerHTML='';actions.forEach(x=>{const btn=document.createElement('button');btn.type='button';btn.className=x.cls||'secondary';btn.textContent=x.label;btn.onclick=()=>{x.onClick?.();closeModal()};a.appendChild(btn)});document.getElementById('appModal').classList.add('open')}
@@ -397,20 +513,53 @@ function closeModal(){document.getElementById('appModal').classList.remove('open
 
 const sortDesc=l=>[...l].sort((a,b)=>b.date.localeCompare(a.date)||String(b.id).localeCompare(String(a.id)));
 const sortAsc=l=>[...l].sort((a,b)=>a.date.localeCompare(b.date)||String(a.id).localeCompare(String(a.id)));
-const tonnage=e=>Number(e.weight||0)*(e.perSide?2:1)*(e.sets||[]).reduce((a,s)=>a+Number(s.reps||0),0);
+const tonnage=e=>e.status==='skipped'?0:Number(e.weight||0)*(e.perSide?2:1)*(e.sets||[]).reduce((a,s)=>a+Number(s.reps||0),0);
 const sessionTonnage=s=>(s.exercises||[]).reduce((a,e)=>a+tonnage(e),0);
 const avgRir=s=>{const v=s.exercises.flatMap(e=>e.sets.map(x=>x.rir).filter(r=>r!==null&&r!==undefined));return v.length?v.reduce((a,b)=>a+Number(b),0)/v.length:null};
 
-/* Comparaison équitable : uniquement les exercices communs avec la séance précédente correspondante */
+function detectZoneFromText(txt){
+  const n=norm(txt);
+  if(n.includes('genou'))return'genou';
+  if(n.includes('epaule'))return'epaule';
+  if(n.includes('dos')||n.includes('lombaire'))return'dos';
+  if(n.includes('coude')||n.includes('avant bras'))return'coude';
+  if(n.includes('hanche')||n.includes('fessier'))return'hanche';
+  return'';
+}
+function detectSignals(text){
+  const n=norm(text);
+  const hasPain=PAIN_WORDS.some(w=>n.includes(norm(w)));
+  const hasSkip=SKIP_WORDS.some(w=>n.includes(norm(w)));
+  const zone=detectZoneFromText(n);
+  return{hasPain,hasSkip,zone};
+}
+function getAlternativesForExercise(name,zoneKey){
+  const z=zoneKey||db.activePainZone||'genou';
+  const pack=ALTERNATIVES_DB[z]||ALTERNATIVES_DB.genou;
+  const k=norm(name);
+  if(pack.byExercise[k])return pack.byExercise[k];
+  for(const [exKey,alts] of Object.entries(pack.byExercise)){
+    if(k.includes(exKey)||exKey.includes(k))return alts;
+  }
+  return pack.fallback;
+}
+function isExerciseAffectedByZone(ex,zoneKey){
+  if(!zoneKey)return false;
+  const pack=ALTERNATIVES_DB[zoneKey];
+  if(!pack)return false;
+  const hay=norm(ex.name+' '+ex.muscles);
+  return pack.matchers.some(m=>hay.includes(norm(m)));
+}
+
 function compareSessionToMatchingPrevious(session){
   const asc=sortAsc(db.sessions);
   const idx=asc.findIndex(s=>s.id===session.id);
   const prevPool=idx>0?asc.slice(0,idx).reverse():sortDesc(db.sessions).filter(s=>s.id!==session.id);
-  const currMap=new Map((session.exercises||[]).map(e=>[norm(e.name),e]));
+  const currMap=new Map((session.exercises||[]).filter(e=>e.status!=='skipped').map(e=>[norm(e.name),e]));
   let best=null;
   for(const prev of prevPool){
     const matches=[];
-    for(const pe of (prev.exercises||[])){
+    for(const pe of (prev.exercises||[]).filter(e=>e.status!=='skipped')){
       const ce=currMap.get(norm(pe.name));
       if(ce)matches.push({prev:pe,curr:ce});
     }
@@ -426,7 +575,7 @@ function compareSessionToMatchingPrevious(session){
 
 function getExerciseRows(name){
   const n=norm(name);
-  return sortAsc(db.sessions).flatMap(s=>(s.exercises||[]).filter(e=>norm(e.name)===n).map(e=>({date:s.date,offProgram:s.offProgram,e})));
+  return sortAsc(db.sessions).flatMap(s=>(s.exercises||[]).filter(e=>norm(e.name)===n&&e.status!=='skipped').map(e=>({date:s.date,offProgram:s.offProgram,e})));
 }
 
 function show(id){
@@ -453,13 +602,72 @@ function init(){
   document.getElementById('sessionDate').value=dateToday();
   document.getElementById('daySelect').innerHTML=DAYS.map(d=>`<option value="${esc(d[0])}">${esc(d[0])} — ${esc(d[1])}</option>`).join('');
   document.getElementById('daySelect').value=todayDayName();
+  document.getElementById('activePainZone').value=db.activePainZone||'';
   document.getElementById('dayFilter').innerHTML='<option value="">Tous</option>'+DAYS.map(d=>`<option>${esc(d[0])}</option>`).join('');
   document.getElementById('week').addEventListener('click',e=>{const w=e.target.closest('.week-item[data-day]');if(w)startSessionForDay(w.dataset.day)});
   document.getElementById('log').addEventListener('input',()=>{clearTimeout(draftTimer);draftTimer=setTimeout(saveDraft,250)});
-  refreshFilters();renderDash();renderHistory();renderProgram();buildForm(buildDayExercises(todayDayName()));restoreDraft();
+  refreshFilters();renderDash();renderHistory();renderProgram();buildForm(buildDayExercises(todayDayName()));restoreDraft();updatePainPill();
+}
+
+function updatePainPill(){
+  const z=db.activePainZone;
+  const pill=document.getElementById('painPill');
+  if(z&&ALTERNATIVES_DB[z]){
+    pill.textContent='Sensible : '+ALTERNATIVES_DB[z].label;
+    pill.classList.add('show');
+  }else pill.classList.remove('show');
+}
+
+function onPainZoneChange(){
+  db.activePainZone=document.getElementById('activePainZone').value;
+  persist();updatePainPill();renderDash();
+  document.querySelectorAll('#exerciseList .exercise').forEach(card=>{
+    const name=norm(card.querySelector('.ename').value);
+    if(db.activePainZone==='genou'&&KNEE_BLOCKED_NAMES.includes(name)){
+      card.querySelector('.exstatus').value='skipped';
+    }
+    refreshExerciseAssist(card);
+  });
+  saveDraft();
+}
+
+function reactivateKneeExercises(){
+  let count=0;
+  document.querySelectorAll('#exerciseList .exercise').forEach(card=>{
+    const name=norm(card.querySelector('.ename').value);
+    if(KNEE_BLOCKED_NAMES.includes(name)&&card.querySelector('.exstatus').value==='skipped'){
+      card.querySelector('.exstatus').value='normal';
+      refreshExerciseAssist(card);
+      count++;
+    }
+  });
+  saveDraft();
+  toast(count?`${count} exercice(s) réactivé(s)`:'Aucun exercice genou en pause');
+}
+
+function resetDraftToTemplate(){
+  clearDraft();
+  editingId=null;
+  editBanner.classList.remove('active');
+  buildForm(buildDayExercises(daySelect.value));
+  runAutoDetection();
+  saveDraft();
+  toast('Brouillon réinitialisé');
 }
 
 function renderDash(){
+  updatePainPill();
+  const painCard=document.getElementById('painBannerCard');
+  const z=db.activePainZone;
+  const recentPainEx=sortDesc(db.sessions).flatMap(s=>(s.exercises||[]).filter(e=>e.status==='pain'||e.status==='skipped').map(e=>({date:s.date,e}))).slice(0,3);
+  if(z||recentPainEx.length){
+    const label=z&&ALTERNATIVES_DB[z]?ALTERNATIVES_DB[z].label:'Suivi articulaire';
+    painCard.style.display='';
+    painCard.innerHTML=`<h2><span>Continuité douleur • ${esc(label)}</span><button type="button" class="secondary small-btn" onclick="openLogTab()">Adapter séance</button></h2>
+      <p class="tiny">Les exercices concernés sont exclus des fausses alertes de stagnation et des alternatives sont proposées dans l'onglet Séance.</p>
+      ${recentPainEx.length?`<div style="margin-top:6px">${recentPainEx.map(x=>`<span class="badge warn">${fmtDate(x.date)} • ${esc(x.e.name)} (${x.e.status==='skipped'?'Sauté':'Douleur'})</span>`).join('')}</div>`:''}`;
+  }else painCard.style.display='none';
+
   const last=sortDesc(db.sessions)[0];
   const statT=document.getElementById('statTonnage');
   const statD=document.getElementById('statDelta');
@@ -480,7 +688,28 @@ function renderDash(){
       ${rir!==null?` • RIR moyen : <b>${fmt(rir)}</b>`:''}</div>`;
   }
   const today=todayDayName();
-  document.getElementById('week').innerHTML=DAYS.map(d=>`<div class="week-item" data-day="${esc(d[0])}"><div><b>${esc(d[0])}</b><div class="tiny">${esc(d[1])}</div></div>${d[0]===today?'<span class="today-tag">Aujourd\'hui</span>':(d[1]==='Repos'?'<span class="rest-tag">Repos</span>':'')}</div>`).join('');
+  document.getElementById('week').innerHTML=DAYS.map(d=>{
+    const tpl=PROGRAM_TEMPLATES[d[0]]||[];
+    const affected=z?tpl.filter(e=>isExerciseAffectedByZone(e,z)).length:0;
+    return `<div class="week-item" data-day="${esc(d[0])}"><div><b>${esc(d[0])}</b><div class="tiny">${esc(d[1])}${affected?` • <span class="gold">${affected} à adapter</span>`:''}</div></div>${d[0]===today?'<span class="today-tag">Aujourd\'hui</span>':(d[1]==='Repos'?'<span class="rest-tag">Repos</span>':'')}</div>`;
+  }).join('');
+}
+
+function runAutoDetection(){
+  const txt=[feeling.value,sessionNotes.value,...[...document.querySelectorAll('#exerciseList .exercise')].map(el=>el.querySelector('.ename').value+' '+el.querySelector('.enotes').value)].join(' ');
+  const sig=detectSignals(txt);
+  const banner=document.getElementById('detectionBanner');
+  if(sig.zone&&!db.activePainZone){
+    db.activePainZone=sig.zone;
+    document.getElementById('activePainZone').value=sig.zone;
+    persist();updatePainPill();
+  }
+  if(sig.hasPain||sig.hasSkip||sig.zone){
+    const zLabel=sig.zone&&ALTERNATIVES_DB[sig.zone]?ALTERNATIVES_DB[sig.zone].label:(db.activePainZone&&ALTERNATIVES_DB[db.activePainZone]?ALTERNATIVES_DB[db.activePainZone].label:'à préciser');
+    banner.innerHTML=`<b>Détection automatique :</b> ${sig.hasPain?'douleur/gêne mentionnée':'suivi zone'} ${sig.hasSkip?'• exercice non effectué détecté':''} • Zone : <b>${esc(zLabel)}</b>. Les alternatives sont affichées sous les exercices concernés.`;
+    banner.classList.add('show');
+  }else banner.classList.remove('show');
+  document.querySelectorAll('#exerciseList .exercise').forEach(refreshExerciseAssist);
 }
 
 function saveDraft(){
@@ -488,6 +717,7 @@ function saveDraft(){
     const exercises=[...document.querySelectorAll('#exerciseList .exercise')].map(el=>({
       name:el.querySelector('.ename').value,weight:el.querySelector('.weight').value,perSide:el.querySelector('.perside').value==='true',
       muscles:el.querySelector('.muscles').value,target:el.querySelector('.target').value,notes:el.querySelector('.enotes').value,
+      status:el.querySelector('.exstatus').value,
       sets:[...el.querySelectorAll('.sets')].map(s=>({reps:s.querySelector('.reps').value,rir:s.querySelector('.rir').value,rest:s.querySelector('.rest').value,quality:s.querySelector('.quality').value}))
     }));
     localStorage.setItem(DRAFT_KEY,JSON.stringify({editingId,date:sessionDate.value,day:daySelect.value,feeling:feeling.value,notes:sessionNotes.value,offProgram:offProgram.checked,exercises}));
@@ -501,7 +731,7 @@ function restoreDraft(){
     if(!d?.exercises?.length)return;
     editingId=d.editingId||null;sessionDate.value=d.date||dateToday();daySelect.value=d.day||todayDayName();
     feeling.value=d.feeling||'';sessionNotes.value=d.notes||'';offProgram.checked=Boolean(d.offProgram);
-    buildForm(d.exercises);draftPill.classList.add('show');
+    buildForm(d.exercises);draftPill.classList.add('show');runAutoDetection();
   }catch(_){}
 }
 
@@ -511,21 +741,23 @@ function buildDayExercises(day){
   if(!tpl)return prev?.exercises||[];
   return tpl.map(t=>{
     const m=prev?.exercises?.find(e=>norm(e.name)===norm(t.name));
-    return{...t,weight:m?m.weight:t.weight,perSide:m?m.perSide:t.perSide,notes:m?.notes||t.notes,sets:t.sets.map((s,i)=>m?.sets?.[i]?{...m.sets[i]}:{...s})};
+    const kneeBlocked=db.activePainZone==='genou'&&KNEE_BLOCKED_NAMES.includes(norm(t.name));
+    const status=kneeBlocked?'skipped':(m?.status==='skipped'?'skipped':'normal');
+    return{...t,weight:m?m.weight:t.weight,perSide:m?m.perSide:t.perSide,notes:m?.notes||t.notes,status,sets:t.sets.map((s,i)=>m?.sets?.[i]?{...m.sets[i]}:{...s})};
   });
 }
 function startSessionForDay(day){
   editingId=null;clearDraft();editBanner.classList.remove('active');
   logTitle.textContent='Nouvelle séance • '+day;sessionDate.value=dateToday();daySelect.value=day;
   feeling.value='';sessionNotes.value='';offProgram.checked=false;
-  buildForm(buildDayExercises(day));saveDraft();show('log');
+  buildForm(buildDayExercises(day));runAutoDetection();saveDraft();show('log');
 }
 function onDaySelectChange(){if(!editingId)startSessionForDay(daySelect.value)}
 function editSession(id){
   const s=db.sessions.find(x=>x.id===id);if(!s)return;
   editingId=s.id;editBanner.classList.add('active');logTitle.textContent='Modifier la séance';
   sessionDate.value=s.date;daySelect.value=s.day;feeling.value=s.feeling||'';sessionNotes.value=s.notes||'';offProgram.checked=Boolean(s.offProgram);
-  buildForm(s.exercises||[]);saveDraft();show('log');
+  buildForm(s.exercises||[]);runAutoDetection();saveDraft();show('log');
 }
 function cancelEdit(){clearDraft();editingId=null;editBanner.classList.remove('active');show('history')}
 function deleteSession(id){
@@ -540,11 +772,61 @@ const renumber=()=>document.querySelectorAll('#exerciseList .exercise').forEach(
 function stepWeight(btn,d){const i=btn.closest('.exercise').querySelector('.weight');i.value=Math.max(0,Number(((Number(i.value)||0)+d).toFixed(2)));refreshPrev(btn.closest('.exercise'));saveDraft()}
 function stepReps(btn,d){const i=btn.closest('.sets').querySelector('.reps');i.value=Math.max(0,(parseInt(i.value,10)||0)+d);refreshPrev(btn.closest('.exercise'));saveDraft()}
 
+function addSetRow(btn){
+  const card=btn.closest('.exercise');
+  const host=card.querySelector('.sethost');
+  const first=host.querySelector('.sets');
+  if(!first)return;
+  const clone=first.cloneNode(true);
+  clone.querySelectorAll('input').forEach(i=>i.value='');
+  host.appendChild(clone);
+  saveDraft();
+}
+
+function applyAlternative(btn,idx){
+  const card=btn.closest('.exercise');
+  const name=card.querySelector('.ename').value;
+  const muscles=card.querySelector('.muscles').value;
+  const alts=getAlternativesForExercise(name,db.activePainZone);
+  const alt=alts[idx];if(!alt)return;
+  card.querySelector('.ename').value=alt.name;
+  card.querySelector('.muscles').value=alt.muscles||muscles;
+  card.querySelector('.weight').value=alt.weight??0;
+  card.querySelector('.perside').value=alt.perSide?'true':'false';
+  card.querySelector('.target').value=alt.target||'';
+  card.querySelector('.enotes').value=(alt.note||'')+' (remplace '+name+')';
+  card.querySelector('.exstatus').value='normal';
+  refreshExerciseAssist(card);refreshPrev(card);saveDraft();
+  toast('Alternative appliquée');
+}
+
+function refreshExerciseAssist(card){
+  const status=card.querySelector('.exstatus').value;
+  const name=card.querySelector('.ename').value.trim();
+  const muscles=card.querySelector('.muscles').value.trim();
+  const notes=card.querySelector('.enotes').value.trim();
+  const sig=detectSignals(notes);
+  card.classList.remove('status-pain','status-skipped');
+  if(status==='pain'||sig.hasPain)card.classList.add('status-pain');
+  if(status==='skipped'||sig.hasSkip)card.classList.add('status-skipped');
+
+  const zone=db.activePainZone||sig.zone;
+  const box=card.querySelector('.altBox');
+  const showAlt=status==='pain'||status==='skipped'||sig.hasPain||sig.hasSkip||(zone&&isExerciseAffectedByZone({name,muscles},zone));
+  if(!name||!showAlt){box.innerHTML='';return}
+  const alts=getAlternativesForExercise(name,zone);
+  const zLabel=zone&&ALTERNATIVES_DB[zone]?ALTERNATIVES_DB[zone].label:'sensibilité';
+  box.innerHTML=`<div class="alt-box">
+    <b>Alternatives (${esc(zLabel)}) :</b> <span class="tiny">En cas de douleur articulaire persistante, valide avec un kiné.</span><br>
+    ${alts.map((a,i)=>`<button type="button" class="alt-chip" onclick="applyAlternative(this,${i})">↻ ${esc(a.name)} <span class="tiny">(${esc(a.target)})</span></button>`).join('')}
+  </div>`;
+}
+
 function refreshPrev(card){
   const name=card.querySelector('.ename').value.trim();
   const box=card.querySelector('.previous');
   if(!name){box.innerHTML='';return}
-  const prev=sortDesc(db.sessions).filter(s=>s.id!==editingId&&!s.offProgram).flatMap(s=>(s.exercises||[]).filter(e=>norm(e.name)===norm(name)).map(e=>({date:s.date,e})))[0];
+  const prev=sortDesc(db.sessions).filter(s=>s.id!==editingId&&!s.offProgram).flatMap(s=>(s.exercises||[]).filter(e=>norm(e.name)===norm(name)&&e.status!=='skipped').map(e=>({date:s.date,e})))[0];
   if(!prev){box.innerHTML='';return}
   const currSets=[...card.querySelectorAll('.sets')].map(s=>({reps:Number(s.querySelector('.reps').value||0),rir:s.querySelector('.rir').value===''?null:Number(s.querySelector('.rir').value)}));
   const currW=Number(card.querySelector('.weight').value||0);
@@ -562,11 +844,23 @@ function refreshPrev(card){
 
 function addExercise(e={}){
   const sets=e.sets?.length?e.sets:[{reps:'',rir:''},{reps:'',rir:''}];
+  const status=e.status||'normal';
   const div=document.createElement('div');div.className='exercise';
   div.innerHTML=`
-    <div class="exhead"><span class="exnum">Exercice</span><button type="button" class="danger small-btn" onclick="this.closest('.exercise').remove();renumber();saveDraft()">Retirer</button></div>
-    <label>Nom</label><input class="ename" value="${esc(e.name||'')}" oninput="refreshPrev(this.closest('.exercise'))">
+    <div class="exhead">
+      <span class="exnum">Exercice</span>
+      <div style="display:flex;gap:6px;align-items:center">
+        <select class="exstatus" style="width:auto;padding:6px 10px;font-size:12px;border-radius:11px" onchange="refreshExerciseAssist(this.closest('.exercise'));saveDraft()">
+          <option value="normal" ${status==='normal'?'selected':''}>OK</option>
+          <option value="pain" ${status==='pain'?'selected':''}>Douleur</option>
+          <option value="skipped" ${status==='skipped'?'selected':''}>Sauté / Impossible</option>
+        </select>
+        <button type="button" class="danger small-btn" onclick="this.closest('.exercise').remove();renumber();saveDraft()">Retirer</button>
+      </div>
+    </div>
+    <label>Nom</label><input class="ename" value="${esc(e.name||'')}" oninput="refreshPrev(this.closest('.exercise'));refreshExerciseAssist(this.closest('.exercise'))">
     <div class="previous"></div>
+    <div class="altBox"></div>
     <div class="row">
       <div><label>Charge (kg)</label><input class="weight" type="number" step=".25" min="0" value="${e.weight??''}" oninput="refreshPrev(this.closest('.exercise'))">
         <div class="step-row"><button type="button" class="secondary step-btn" onclick="stepWeight(this,-1)">−1</button><button type="button" class="secondary step-btn" onclick="stepWeight(this,1)">+1</button></div>
@@ -579,38 +873,43 @@ function addExercise(e={}){
       <div><label>Repos</label><input class="rest" value="${esc(s.rest||'')}"></div>
       <div><label>Qualité</label><select class="quality"><option ${s.quality==='Propre'?'selected':''}>Propre</option><option ${s.quality==='Triche'?'selected':''}>Triche</option><option ${s.quality==='Avec aide'?'selected':''}>Avec aide</option></select></div>
     </div>`).join('')}</div>
-    <button type="button" class="secondary small-btn" style="margin-top:8px" onclick="this.previousElementSibling.insertAdjacentHTML('beforeend',this.closest('.exercise').querySelector('.sets').outerHTML);saveDraft()">＋ Série</button>
+    <button type="button" class="secondary small-btn" style="margin-top:8px" onclick="addSetRow(this)">＋ Série</button>
     <div class="row">
-      <div><label>Muscles</label><input class="muscles" value="${esc(e.muscles||'')}"></div>
+      <div><label>Muscles</label><input class="muscles" value="${esc(e.muscles||'')}" oninput="refreshExerciseAssist(this.closest('.exercise'))"></div>
       <div><label>Objectif</label><input class="target" value="${esc(e.target||'')}"></div>
     </div>
-    <label>Notes / réglage</label><input class="enotes" value="${esc(e.notes||'')}">`;
-  exerciseList.appendChild(div);renumber();if(e.name)refreshPrev(div);
+    <label>Notes / réglage</label><input class="enotes" value="${esc(e.notes||'')}" oninput="runAutoDetection()">`;
+  exerciseList.appendChild(div);renumber();if(e.name){refreshPrev(div);refreshExerciseAssist(div)}
 }
 
 function collect(){
-  const exercises=[...document.querySelectorAll('#exerciseList .exercise')].map(el=>({
-    name:el.querySelector('.ename').value.trim(),
-    weight:Math.max(0,Number(el.querySelector('.weight').value||0)),
-    perSide:el.querySelector('.perside').value==='true',
-    muscles:el.querySelector('.muscles').value.trim(),
-    target:el.querySelector('.target').value.trim(),
-    notes:el.querySelector('.enotes').value.trim(),
-    sets:[...el.querySelectorAll('.sets')].map(s=>({
+  const exercises=[...document.querySelectorAll('#exerciseList .exercise')].map(el=>{
+    const status=el.querySelector('.exstatus').value;
+    const sets=[...el.querySelectorAll('.sets')].map(s=>({
       reps:Math.max(0,Number(s.querySelector('.reps').value||0)),
       rir:s.querySelector('.rir').value===''?null:Number(s.querySelector('.rir').value),
       rest:s.querySelector('.rest').value.trim(),
       quality:s.querySelector('.quality').value
-    })).filter(s=>s.reps>0)
-  })).filter(e=>e.name&&e.sets.length);
-  return{id:editingId||'s_'+Date.now(),date:sessionDate.value||dateToday(),day:daySelect.value,feeling:feeling.value.trim(),notes:sessionNotes.value.trim(),offProgram:offProgram.checked,exercises};
+    })).filter(s=>s.reps>0);
+    return{
+      name:el.querySelector('.ename').value.trim(),
+      weight:Math.max(0,Number(el.querySelector('.weight').value||0)),
+      perSide:el.querySelector('.perside').value==='true',
+      muscles:el.querySelector('.muscles').value.trim(),
+      target:el.querySelector('.target').value.trim(),
+      notes:el.querySelector('.enotes').value.trim(),
+      status,
+      sets
+    };
+  }).filter(e=>e.name&&(e.sets.length||e.status==='skipped'||e.status==='pain'));
+  return{id:editingId||'s_'+Date.now(),date:sessionDate.value||dateToday(),day:daySelect.value,feeling:feeling.value.trim(),notes:sessionNotes.value.trim(),offProgram:offProgram.checked,painZone:db.activePainZone||'',exercises};
 }
 
 function saveSession(){
   if(savingSession)return;savingSession=true;
   try{
     const s=collect();
-    if(!s.exercises.length){toast('Ajoute au moins une série');return}
+    if(!s.exercises.length){toast('Ajoute au moins un exercice ou une série');return}
     const i=db.sessions.findIndex(x=>x.id===s.id);
     if(i>=0)db.sessions[i]=s;else db.sessions.push(s);
     editingId=null;editBanner.classList.remove('active');
@@ -646,13 +945,18 @@ function renderHistory(){
           <button type="button" class="danger" onclick="deleteSession('${esc(s.id)}')">Supprimer</button>
         </div>
       </div>
-      ${exs.map(e=>`<div class="tiny" style="margin-top:6px"><b>${esc(e.name)}</b> : ${fmt(e.weight)} kg${e.perSide?'×2':''} • ${e.sets.map(x=>x.reps).join('/')} rép. (RIR ${e.sets.map(x=>x.rir??'—').join('/')})</div>`).join('')}
+      ${exs.map(e=>`<div class="tiny" style="margin-top:6px"><b>${esc(e.name)}</b> ${e.status==='pain'?'<span class="badge warn">Douleur</span>':e.status==='skipped'?'<span class="badge">Sauté</span>':''} : ${e.status==='skipped'?'non effectué':`${fmt(e.weight)} kg${e.perSide?'×2':''} • ${e.sets.map(x=>x.reps).join('/')} rép.`}</div>`).join('')}
     </div>`;
   }).join(''):'<div class="empty">Aucune séance.</div>';
 }
 
+function selectChartPoint(el){
+  const wrap=el.closest('.chart-wrap');
+  const tip=wrap?.querySelector('.chart-tooltip');
+  if(tip)tip.innerHTML=`<b>${esc(el.dataset.date)}</b><span>${esc(el.dataset.info)}</span>`;
+}
+
 function renderLineChart(rows,mode){
-  activeChartRows=rows;
   const W=340,H=160,PL=42,PR=14,PT=18,PB=26,cw=W-PL-PR,ch=H-PT-PB;
   const vals=rows.map(r=>mode==='tonnage'?tonnage(r.e):Number(r.e.weight||0));
   const maxV=Math.max(...vals,1),minV=Math.min(...vals,0),span=Math.max(maxV-minV,maxV*.2,1);
@@ -669,9 +973,12 @@ function renderLineChart(rows,mode){
     <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto">
       ${[0,.5,1].map(t=>{const v=yMin+t*(yMax-yMin),yy=y(v);return `<line x1="${PL}" y1="${yy}" x2="${W-PR}" y2="${yy}" stroke="rgba(255,255,255,.08)" stroke-dasharray="3 3"/><text x="${PL-6}" y="${yy+3}" fill="#9aa2b6" font-size="9" text-anchor="end">${Math.round(v)}</text>`}).join('')}
       ${rows.length>1?`<polyline fill="none" stroke="#ff3b4a" stroke-width="2.5" points="${pts}"/>`:''}
-      ${rows.map((r,i)=>`<circle class="chart-point" cx="${x(i)}" cy="${y(vals[i])}" r="4.5" fill="#ff3b4a" onclick="chartTip.innerHTML='<b>${fmtDate(r.date)}</b> : ${fmt(r.e.weight)} kg • ${r.e.sets.map(s=>s.reps).join('/')} rép. • ${fmt(tonnage(r.e))} kg'"/><text x="${x(i)}" y="${H-7}" fill="#9aa2b6" font-size="8.5" text-anchor="middle">${fmtDate(r.date)}</text>`).join('')}
+      ${rows.map((r,i)=>{
+        const info=`${fmt(r.e.weight)} kg • ${r.e.sets.map(s=>s.reps).join('/')} rép. • ${fmt(tonnage(r.e))} kg`;
+        return `<circle class="chart-point" cx="${x(i)}" cy="${y(vals[i])}" r="4.5" fill="#ff3b4a" data-date="${esc(fmtDate(r.date))}" data-info="${esc(info)}" onclick="selectChartPoint(this)"/><text x="${x(i)}" y="${H-7}" fill="#9aa2b6" font-size="8.5" text-anchor="middle">${fmtDate(r.date)}</text>`;
+      }).join('')}
     </svg>
-    <div id="chartTip" class="chart-tooltip"><b>${fmtDate(last.date)}</b><span>${fmt(last.e.weight)} kg • ${last.e.sets.map(s=>s.reps).join('/')} rép. • ${fmt(tonnage(last.e))} kg</span></div>
+    <div class="chart-tooltip"><b>${fmtDate(last.date)}</b><span>${fmt(last.e.weight)} kg • ${last.e.sets.map(s=>s.reps).join('/')} rép. • ${fmt(tonnage(last.e))} kg</span></div>
   </div>`;
 }
 
@@ -717,6 +1024,15 @@ function renderAnalysis(){
     }else exerciseSeriesComparison.innerHTML='';
   }
 
+  const painEvents=sortDesc(db.sessions).flatMap(s=>{
+    const sig=detectSignals(s.feeling+' '+s.notes);
+    const exHits=(s.exercises||[]).filter(e=>e.status==='pain'||e.status==='skipped'||detectSignals(e.notes).hasPain);
+    return exHits.map(e=>({date:s.date,day:s.day,name:e.name,status:e.status,zone:s.painZone||sig.zone||db.activePainZone}));
+  });
+  painContinuityList.innerHTML=painEvents.length
+    ? painEvents.slice(0,8).map(p=>`<div class="session-item"><div class="session-top"><b>${fmtDate(p.date)} • ${esc(p.name)}</b><span class="badge warn">${p.status==='skipped'?'Sauté':'Douleur'}</span></div><div class="tiny">Zone : ${esc(p.zone&&ALTERNATIVES_DB[p.zone]?ALTERNATIVES_DB[p.zone].label:'Non précisée')} • Alternatives : ${esc(getAlternativesForExercise(p.name,p.zone).map(a=>a.name).join(', '))}</div></div>`).join('')
+    : '<div class="empty">Aucune douleur ou exercice sauté enregistré.</div>';
+
   sessionChartSlot.innerHTML=renderSessionBars(db.sessions);
   const recent=sortDesc(db.sessions).slice(0,6);
   sessionDeltaList.innerHTML=recent.map(s=>{
@@ -724,9 +1040,9 @@ function renderAnalysis(){
     return `<div class="session-item"><div class="session-top"><b>${fmtDate(s.date)} • ${esc(s.day)}</b><span><b>${fmt(sessionTonnage(s))} kg</b> ${cmp?`<span class="badge ${cmp.delta>=0?'ok':'warn'}">${fmtSigned(cmp.delta,' kg')} (${cmp.count} ex.)</span>`:''}</span></div></div>`;
   }).join('')||'<div class="empty">Aucune séance.</div>';
 
-  const names=[...new Set(db.sessions.filter(s=>!s.offProgram).flatMap(s=>s.exercises.map(e=>norm(e.name))))];
+  const names=[...new Set(db.sessions.filter(s=>!s.offProgram).flatMap(s=>s.exercises.filter(e=>e.status!=='skipped'&&e.status!=='pain').map(e=>norm(e.name))))];
   const alerts=names.map(n=>{
-    const r=sortAsc(db.sessions).filter(s=>!s.offProgram).flatMap(s=>s.exercises.filter(e=>norm(e.name)===n).map(e=>({date:s.date,e})));
+    const r=sortAsc(db.sessions).filter(s=>!s.offProgram).flatMap(s=>s.exercises.filter(e=>norm(e.name)===n&&e.status!=='skipped'&&e.status!=='pain').map(e=>({date:s.date,e})));
     if(r.length<2)return null;
     const a=r[r.length-2].e,b=r[r.length-1].e;
     if(b.sets.every(x=>x.reps>=20))return{name:b.name,tag:'Prêt à monter',cls:'ok',msg:'20 rép. propres atteintes'};
@@ -751,13 +1067,13 @@ function copyLastSessionText(){
   const s=sortDesc(db.sessions)[0];if(!s){toast('Aucune séance');return}
   const cmp=compareSessionToMatchingPrevious(s);
   const txt=[`${s.date} (${s.day}) — ${fmt(sessionTonnage(s))} kg${cmp?` (${fmtSigned(cmp.delta,' kg')} vs ${cmp.count} ex. communs)`:''}`,
-    ...s.exercises.map(e=>`- ${e.name}: ${e.weight} kg${e.perSide?'×2':''} | ${e.sets.map(x=>`${x.reps}r@RIR${x.rir??'?'}`).join(', ')}`)].join('\n');
+    ...s.exercises.map(e=>`- ${e.name} [${e.status||'normal'}]: ${e.weight} kg${e.perSide?'×2':''} | ${e.sets.map(x=>`${x.reps}r@RIR${x.rir??'?'}`).join(', ')}`)].join('\n');
   navigator.clipboard?.writeText(txt).then(()=>toast('Copié')).catch(()=>toast('Copie impossible'));
 }
 function importData(){
   const f=importFile.files[0];if(!f)return;
   const r=new FileReader();
-  r.onload=()=>{try{const n=normalizeDB(JSON.parse(r.result));db=n;persist();refreshFilters();renderDash();renderHistory();renderAnalysis();toast('Importé')}catch(_){toast('JSON invalide')}};
+  r.onload=()=>{try{const n=normalizeDB(JSON.parse(r.result));db=n;document.getElementById('activePainZone').value=db.activePainZone||'';persist();updatePainPill();refreshFilters();renderDash();renderHistory();renderAnalysis();toast('Importé')}catch(_){toast('JSON invalide')}};
   r.readAsText(f);
 }
 init();
