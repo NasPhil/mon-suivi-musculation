@@ -46,32 +46,33 @@ body{
 }
 header{
   position:sticky;top:0;z-index:25;
-  padding:calc(12px + env(safe-area-inset-top)) 18px 12px;
-  background:rgba(9,10,15,.78);backdrop-filter:blur(20px);
+  padding:calc(11px + env(safe-area-inset-top)) 14px 11px;
+  background:rgba(9,10,15,.84);backdrop-filter:blur(20px);
   border-bottom:1px solid var(--line);
-  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
 }
-.brand{font-weight:900;letter-spacing:.6px;font-size:17px}
+.brand-wrap{min-width:0;flex-shrink:0}
+.brand{font-weight:900;letter-spacing:.5px;font-size:15px;line-height:1.05;white-space:nowrap}
 .brand span{color:var(--red)}
-.sub{font-size:10px;color:var(--gold);letter-spacing:1.2px;margin-top:2px;font-weight:700;text-transform:uppercase}
-.header-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sub{font-size:9px;color:var(--gold);letter-spacing:.9px;margin-top:2px;font-weight:700;text-transform:uppercase;white-space:nowrap}
+.header-right{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;min-width:0;overflow:hidden}
 .draft-pill{
-  display:none;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;
+  display:none;align-items:center;gap:5px;padding:5px 9px;border-radius:999px;
   background:rgba(61,220,151,.15);border:1px solid rgba(61,220,151,.36);
-  color:var(--green);font-size:11.5px;font-weight:750;
+  color:var(--green);font-size:10.5px;font-weight:750;white-space:nowrap;flex-shrink:0;
 }
-.draft-pill::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--green)}
+.draft-pill::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--green)}
 .draft-pill.show{display:inline-flex}
 .pain-pill{
-  display:none;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;
+  display:none;align-items:center;gap:4px;padding:5px 9px;border-radius:999px;
   background:rgba(255,155,70,.16);border:1px solid rgba(255,155,70,.4);
-  color:#ffb066;font-size:11px;font-weight:750;cursor:pointer;
+  color:#ffb066;font-size:10.5px;font-weight:750;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:132px;
 }
 .pain-pill.show{display:inline-flex}
 .rest-pill{
-  display:none;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;
+  display:none;align-items:center;gap:4px;padding:5px 9px;border-radius:999px;
   background:var(--red-soft);border:1px solid rgba(255,59,74,.45);
-  color:#ff9ba3;font-size:11.5px;font-weight:800;cursor:pointer;
+  color:#ff9ba3;font-size:10.5px;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0;
 }
 .rest-pill.show{display:inline-flex}
 main{max-width:780px;margin:0 auto;padding:14px}
@@ -195,9 +196,15 @@ input,select,textarea{
 .series-table{width:100%;border-collapse:collapse;margin-top:8px;font-size:11.5px}
 .series-table th,.series-table td{padding:6px 5px;border-bottom:1px solid var(--line);text-align:left}
 .series-table th{color:var(--gold);font-size:10.5px;text-transform:uppercase}
-.chart-wrap{background:#0c0e14;border:1px solid var(--line);border-radius:18px;padding:12px;margin-top:10px}
-.chart-tooltip{margin-top:8px;padding:9px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);font-size:12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.chart-point{cursor:pointer}
+.chart-wrap{background:#0c0e14;border:1px solid var(--line);border-radius:18px;padding:14px;margin-top:10px}
+.pie-layout{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap}
+.pie-svg{width:188px;height:188px;flex-shrink:0}
+.pie-slice{cursor:pointer;transition:opacity .15s ease}
+.pie-slice:hover{opacity:.82}
+.pie-legend{flex:1 1 170px;display:flex;flex-direction:column;gap:6px;max-height:220px;overflow:auto}
+.pie-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;padding:5px 8px;border-radius:10px;background:rgba(255,255,255,.03);cursor:pointer}
+.pie-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.chart-tooltip{margin-top:10px;padding:9px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);font-size:12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .subtabs{display:flex;gap:6px;margin:10px 0 4px;flex-wrap:wrap}
 .subtabs button{flex:1;min-width:110px;min-height:38px;padding:8px 10px;font-size:12.5px;border-radius:12px;background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
 .subtabs button.active{background:linear-gradient(135deg,#ff4d5b,var(--red-2));color:#fff;border-color:transparent}
@@ -214,14 +221,14 @@ input,select,textarea{
 </head>
 <body>
 <header>
-  <div>
+  <div class="brand-wrap">
     <div class="brand">HYPERTROPHY <span>TRACKER</span></div>
     <div class="sub">Low Volume • High Intensity</div>
   </div>
   <div class="header-right">
     <button type="button" id="restPill" class="rest-pill" onclick="toggleTimerModal()">Repos 00:00</button>
     <button type="button" id="painPill" class="pain-pill" onclick="show('analysis');setAnalysisTab('sessions')">Zone sensible</button>
-    <div id="draftPill" class="draft-pill">Brouillon actif</div>
+    <div id="draftPill" class="draft-pill">Brouillon</div>
   </div>
 </header>
 
@@ -338,7 +345,7 @@ input,select,textarea{
 
     <div id="analysisTabExercise">
       <div class="card">
-        <h2>Progression d'un exercice</h2>
+        <h2>Répartition par exercice</h2>
         <select id="analysisExercise" onchange="renderAnalysis()"><option value="">Sélectionner</option></select>
         <div id="exerciseChartSlot"></div>
         <div id="exerciseSummary" style="margin-top:10px"></div>
@@ -359,13 +366,13 @@ input,select,textarea{
 
     <div id="analysisTabSessions" style="display:none">
       <div class="card">
-        <h2>Douleurs & continuité</h2>
-        <div id="painContinuityList"></div>
-      </div>
-      <div class="card">
-        <h2>Tonnage par séance (vs séance précédente)</h2>
+        <h2>Répartition tonnage par séance</h2>
         <div id="sessionChartSlot"></div>
         <div id="sessionDeltaList" style="margin-top:8px"></div>
+      </div>
+      <div class="card">
+        <h2>Douleurs & continuité</h2>
+        <div id="painContinuityList"></div>
       </div>
       <div class="card">
         <h2>Alertes & assistant hypertrophie</h2>
@@ -599,6 +606,7 @@ const ALTERNATIVES_DB = {
 const KNEE_BLOCKED_NAMES = ['leg extension', 'leg curl', 'mollets machine'];
 const PAIN_WORDS = ['douleur','mal','gene','gêne','tendinite','pincement','inflammation','blessure','raideur','coince','coincé','genou','genoux'];
 const SKIP_WORDS = ['pas pu','impossible','saute','sauté','skip','annule','annulé','remplace','remplacé','evite','évite'];
+const PIE_COLORS = ['#ff3b4a','#ffca64','#3ddc97','#5ca9ff','#b97aff','#ff8c5a','#6ee7d8','#f472b6'];
 
 let db=loadDB(),editingId=null,savingSession=false,draftTimer=null;
 let timerState={endAt:0,duration:120,autoRest:true,interval:null};
@@ -662,12 +670,10 @@ const sortDesc=l=>[...l].sort((a,b)=>b.date.localeCompare(a.date)||String(b.id).
 const sortAsc=l=>[...l].sort((a,b)=>a.date.localeCompare(b.date)||String(a.id).localeCompare(String(a.id)));
 const effectiveWeight=e=>Number(e.weight||0)*(e.perSide?2:1);
 const tonnage=e=>e.status==='skipped'?0:effectiveWeight(e)*(e.sets||[]).reduce((a,s)=>a+Number(s.reps||0),0);
-/* Tonnage strictement de la séance (sans cumul global inter-séances) */
 const sessionTonnage=s=>(s.exercises||[]).reduce((a,e)=>a+tonnage(e),0);
 const avgRir=s=>{const v=s.exercises.flatMap(e=>e.sets.map(x=>x.rir).filter(r=>r!==null&&r!==undefined));return v.length?v.reduce((a,b)=>a+Number(b),0)/v.length:null};
 const est1RM=(w,reps)=>{const r=Number(reps||0),kg=Number(w||0);if(!kg||r<=0)return 0;if(r===1)return kg;return kg*(1+Math.min(r,25)/30)};
 
-/* Comparatif du tonnage de la séance par rapport à la/les séance(s) précédente(s) */
 function getPreviousSession(session){
   const asc=sortAsc(db.sessions);
   const idx=asc.findIndex(s=>s.id===session.id);
@@ -685,7 +691,6 @@ function compareSessionTonnage(session){
   return{prevDate:prev.date,prevDay:prev.day,currT,prevT,delta,pct};
 }
 
-/* Chronomètre repos iOS-safe */
 function saveTimerPrefs(){
   timerState.autoRest=document.getElementById('autoRestToggle')?.checked??true;
   try{localStorage.setItem(TIMER_KEY,JSON.stringify({duration:timerState.duration,autoRest:timerState.autoRest,endAt:timerState.endAt}))}catch(_){}
@@ -768,7 +773,6 @@ function toggleTimerModal(){
   );
 }
 
-/* Détection douleur & alternatives */
 function detectZoneFromText(txt){
   const n=norm(txt);
   if(n.includes('genou'))return'genou';
@@ -805,7 +809,7 @@ function isExerciseAffectedByZone(ex,zoneKey){
 
 function getExerciseRows(name){
   const n=norm(name);
-  return sortAsc(db.sessions).flatMap(s=>(s.exercises||[]).filter(e=>norm(e.name)===n&&e.status!=='skipped').map(e=>({date:s.date,offProgram:s.offProgram,e})));
+  return sortAsc(db.sessions).flatMap(s=>(s.exercises||[]).filter(e=>norm(e.name)===n&&e.status!=='skipped').map(e=>({date:s.date,day:s.day,offProgram:s.offProgram,e})));
 }
 
 function computePersonalRecords(){
@@ -887,8 +891,12 @@ function init(){
 function updatePainPill(){
   const z=db.activePainZone;
   const pill=document.getElementById('painPill');
-  if(z&&ALTERNATIVES_DB[z]){pill.textContent='Sensible : '+ALTERNATIVES_DB[z].label;pill.classList.add('show')}
-  else pill.classList.remove('show');
+  if(z&&ALTERNATIVES_DB[z]){
+    const shortLabel=z==='genou'?'Genoux':ALTERNATIVES_DB[z].label.split(' ')[0];
+    pill.textContent='Sensible : '+shortLabel;
+    pill.title=ALTERNATIVES_DB[z].label;
+    pill.classList.add('show');
+  }else pill.classList.remove('show');
 }
 
 function onPainZoneChange(){
@@ -1305,51 +1313,48 @@ function renderHistory(){
   }).join(''):'<div class="empty">Aucune séance.</div>';
 }
 
-function selectChartPoint(el){
-  const wrap=el.closest('.chart-wrap');
-  const tip=wrap?.querySelector('.chart-tooltip');
-  if(tip)tip.innerHTML=`<b>${esc(el.dataset.date)}</b><span>${esc(el.dataset.info)}</span>`;
-}
-
-function renderLineChart(rows){
-  const W=340,H=160,PL=42,PR=14,PT=18,PB=26,cw=W-PL-PR,ch=H-PT-PB;
-  const vals=rows.map(r=>Number(r.e.weight||0));
-  const maxV=Math.max(...vals,1),minV=Math.min(...vals,0),span=Math.max(maxV-minV,maxV*.2,1);
-  const yMax=maxV+span*.12,yMin=Math.max(0,minV-span*.1);
-  const x=i=>rows.length===1?PL+cw/2:PL+(i/(rows.length-1))*cw;
-  const y=v=>PT+ch-((v-yMin)/(yMax-yMin||1))*ch;
-  const pts=rows.map((r,i)=>`${x(i).toFixed(1)},${y(vals[i]).toFixed(1)}`).join(' ');
-  const last=rows[rows.length-1];
+/* Camembert SVG interactif simple et lisible */
+function renderPieChart(items, centerLabel, centerValue){
+  const total=items.reduce((a,x)=>a+Math.max(0,Number(x.value||0)),0);
+  if(!total)return'<div class="empty">Pas assez de données pour le camembert.</div>';
+  const R=74,CX=94,CY=94,CIRC=2*Math.PI*R;
+  let offset=0;
+  const slices=items.map((it,idx)=>{
+    const v=Math.max(0,Number(it.value||0));
+    const pct=(v/total)*100;
+    const len=(v/total)*CIRC;
+    const color=it.color||PIE_COLORS[idx%PIE_COLORS.length];
+    const el=`<circle class="pie-slice" cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="${color}" stroke-width="26"
+      stroke-dasharray="${len.toFixed(2)} ${(CIRC-len).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}"
+      transform="rotate(-90 ${CX} ${CY})"
+      data-label="${esc(it.label)}" data-info="${esc(it.info||fmt(v)+' kg ('+pct.toFixed(0)+'%)')}"
+      onclick="selectPieSlice(this)"></circle>`;
+    offset+=len;
+    return{...it,v,pct,color,el};
+  });
+  const first=slices[slices.length-1]||slices[0];
   return `<div class="chart-wrap">
-    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto">
-      ${[0,.5,1].map(t=>{const v=yMin+t*(yMax-yMin),yy=y(v);return `<line x1="${PL}" y1="${yy}" x2="${W-PR}" y2="${yy}" stroke="rgba(255,255,255,.08)" stroke-dasharray="3 3"/><text x="${PL-6}" y="${yy+3}" fill="#9aa2b6" font-size="9" text-anchor="end">${Math.round(v)}</text>`}).join('')}
-      ${rows.length>1?`<polyline fill="none" stroke="#ff3b4a" stroke-width="2.5" points="${pts}"/>`:''}
-      ${rows.map((r,i)=>{
-        const info=`${fmt(r.e.weight)} kg • ${r.e.sets.map(s=>s.reps).join('/')} rép.`;
-        return `<circle class="chart-point" cx="${x(i)}" cy="${y(vals[i])}" r="4.5" fill="#ff3b4a" data-date="${esc(fmtDate(r.date))}" data-info="${esc(info)}" onclick="selectChartPoint(this)"/><text x="${x(i)}" y="${H-7}" fill="#9aa2b6" font-size="8.5" text-anchor="middle">${fmtDate(r.date)}</text>`;
-      }).join('')}
-    </svg>
-    <div class="chart-tooltip"><b>${fmtDate(last.date)}</b><span>${fmt(last.e.weight)} kg • ${last.e.sets.map(s=>s.reps).join('/')} rép.</span></div>
+    <div class="pie-layout">
+      <svg class="pie-svg" viewBox="0 0 188 188">
+        <circle cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="26"/>
+        ${slices.map(s=>s.el).join('')}
+        <text x="${CX}" y="${CY-5}" fill="#9aa2b6" font-size="10" font-weight="700" text-anchor="middle">${esc(centerLabel)}</text>
+        <text x="${CX}" y="${CY+14}" fill="#f6f7fb" font-size="16" font-weight="900" text-anchor="middle">${esc(centerValue)}</text>
+      </svg>
+      <div class="pie-legend">
+        ${slices.map(s=>`<div class="pie-row" data-label="${esc(s.label)}" data-info="${esc(s.info||fmt(s.v)+' kg ('+s.pct.toFixed(0)+'%)')}" onclick="selectPieSlice(this)">
+          <span style="display:flex;align-items:center;gap:7px;min-width:0"><span class="pie-dot" style="background:${s.color}"></span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.label)}</span></span>
+          <b>${s.pct.toFixed(0)}%</b>
+        </div>`).join('')}
+      </div>
+    </div>
+    <div class="chart-tooltip"><b>${esc(first.label)}</b><span>${esc(first.info||fmt(first.v)+' kg')}</span></div>
   </div>`;
 }
-
-function renderSessionBars(sessions){
-  const list=sortAsc(sessions).slice(-8);
-  if(!list.length)return'<div class="empty">Aucune séance.</div>';
-  const vals=list.map(sessionTonnage);
-  const maxV=Math.max(...vals,1);
-  const W=340,H=150,PL=44,PR=10,PT=16,PB=28,cw=W-PL-PR,ch=H-PT-PB;
-  const bw=cw/list.length*.62;
-  return `<div class="chart-wrap"><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto">
-    ${list.map((s,i)=>{
-      const v=vals[i],bh=(v/maxV)*ch,x=PL+i*(cw/list.length)+(cw/list.length-bw)/2,y=PT+ch-bh;
-      const cmp=compareSessionTonnage(s);
-      const fill=cmp?(cmp.delta>=0?'#3ddc97':'#ff3b4a'):'#ffca64';
-      return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="5" fill="${fill}" opacity=".85"/>
-        <text x="${(x+bw/2).toFixed(1)}" y="${(y-4).toFixed(1)}" fill="#f6f7fb" font-size="8" text-anchor="middle">${Math.round(v)}</text>
-        <text x="${(x+bw/2).toFixed(1)}" y="${H-8}" fill="#9aa2b6" font-size="8" text-anchor="middle">${fmtDate(s.date)}</text>`;
-    }).join('')}
-  </svg></div>`;
+function selectPieSlice(el){
+  const wrap=el.closest('.chart-wrap');
+  const tip=wrap?.querySelector('.chart-tooltip');
+  if(tip)tip.innerHTML=`<b>${esc(el.dataset.label)}</b><span>${esc(el.dataset.info)}</span>`;
 }
 
 function renderVolumeAndPR(){
@@ -1381,28 +1386,62 @@ function renderVolumeAndPR(){
 function renderAnalysis(){
   const name=document.getElementById('analysisExercise').value;
   const rows=name?getExerciseRows(name):[];
-  document.getElementById('exerciseChartSlot').innerHTML=rows.length?renderLineChart(rows):'';
   const sumEl=document.getElementById('exerciseSummary');
   const cmpEl=document.getElementById('exerciseSeriesComparison');
   if(!rows.length){
-    sumEl.innerHTML='<div class="empty">Choisis un exercice pour voir sa courbe.</div>';
+    document.getElementById('exerciseChartSlot').innerHTML='';
+    sumEl.innerHTML='<div class="empty">Choisis un exercice pour voir sa répartition.</div>';
     cmpEl.innerHTML='';
   }else{
+    const recentRows=rows.slice(-6);
+    const totalExT=recentRows.reduce((a,r)=>a+tonnage(r.e),0);
+    const pieItems=recentRows.map(r=>({
+      label:fmtDate(r.date),
+      value:tonnage(r.e),
+      info:`${fmt(r.e.weight)} kg • ${r.e.sets.map(s=>s.reps).join('/')} rép. • ${fmt(tonnage(r.e))} kg`
+    }));
+    document.getElementById('exerciseChartSlot').innerHTML=renderPieChart(pieItems,'Total',fmt(totalExT)+' kg');
+
     const last=rows[rows.length-1].e;
     const ready=last.sets.every(s=>s.reps>=20&&s.quality==='Propre');
-    const bestE1=Math.max(0,...last.sets.map(s=>est1RM(effectiveWeight(last),s.reps)));
-    sumEl.innerHTML=`<div class="compare"><b>Dernière séance :</b> ${fmt(last.weight)} kg • ${last.sets.map(s=>s.reps).join(' / ')} rép. • e1RM ~${fmt(bestE1)} kg ${ready?'<span class="badge ok">Seuil 20 rép. propres atteint</span>':''}</div>`;
-    if(rows.length>=2){
-      const prev=rows[rows.length-2];
-      const len=Math.max(prev.e.sets.length,last.sets.length);
+    const prevRow=rows.length>=2?rows[rows.length-2]:null;
+    const deltaEx=prevRow?tonnage(last)-tonnage(prevRow.e):null;
+    sumEl.innerHTML=`<div class="compare"><b>Dernière séance :</b> ${fmt(last.weight)} kg • ${last.sets.map(s=>s.reps).join(' / ')} rép.
+      ${deltaEx!==null?` • <b>${fmtSigned(deltaEx,' kg')}</b> vs ${fmtDate(prevRow.date)}`:''}
+      ${ready?'<span class="badge ok">20 rép. propres</span>':''}</div>`;
+
+    if(prevRow){
+      const len=Math.max(prevRow.e.sets.length,last.sets.length);
       let tr='';
       for(let i=0;i<len;i++){
-        const p=prev.e.sets[i],c=last.sets[i];
-        tr+=`<tr><td>S${i+1}</td><td>${p?fmt(prev.e.weight)+'×'+p.reps:'—'}</td><td>${c?fmt(last.weight)+'×'+c.reps:'—'}</td><td>${p&&c?fmtSigned(c.reps-p.reps,' rép.'):'—'}</td></tr>`;
+        const p=prevRow.e.sets[i],c=last.sets[i];
+        tr+=`<tr><td>S${i+1}</td><td>${p?fmt(prevRow.e.weight)+'×'+p.reps:'—'}</td><td>${c?fmt(last.weight)+'×'+c.reps:'—'}</td><td>${p&&c?fmtSigned(c.reps-p.reps,' rép.'):'—'}</td></tr>`;
       }
-      cmpEl.innerHTML=`<div class="compare"><b>Vs ${fmtDate(prev.date)}</b><table class="series-table"><thead><tr><th>Série</th><th>Avant</th><th>Actuel</th><th>Écart</th></tr></thead><tbody>${tr}</tbody></table></div>`;
+      cmpEl.innerHTML=`<div class="compare"><b>Vs ${fmtDate(prevRow.date)}</b><table class="series-table"><thead><tr><th>Série</th><th>Avant</th><th>Actuel</th><th>Écart</th></tr></thead><tbody>${tr}</tbody></table></div>`;
     }else cmpEl.innerHTML='';
   }
+
+  const recentSessions=sortAsc(db.sessions).slice(-6);
+  const totalSessT=recentSessions.reduce((a,s)=>a+sessionTonnage(s),0);
+  const sessPieItems=recentSessions.map(s=>{
+    const cmp=compareSessionTonnage(s);
+    const t=sessionTonnage(s);
+    return{
+      label:`${fmtDate(s.date)} (${s.day.slice(0,3)})`,
+      value:t,
+      color:cmp?(cmp.delta>=0?'#3ddc97':'#ff3b4a'):'#ffca64',
+      info:`${fmt(t)} kg${cmp?` (${fmtSigned(cmp.delta,' kg')} vs préc.)`:''}`
+    };
+  });
+  document.getElementById('sessionChartSlot').innerHTML=recentSessions.length
+    ? renderPieChart(sessPieItems,'Séances',fmt(totalSessT)+' kg')
+    : '<div class="empty">Aucune séance.</div>';
+
+  const recentDesc=sortDesc(db.sessions).slice(0,6);
+  document.getElementById('sessionDeltaList').innerHTML=recentDesc.map(s=>{
+    const cmp=compareSessionTonnage(s);
+    return `<div class="session-item"><div class="session-top"><b>${fmtDate(s.date)} • ${esc(s.day)}</b><span><b>${fmt(sessionTonnage(s))} kg</b> ${cmp?`<span class="badge ${cmp.delta>=0?'ok':'warn'}">${fmtSigned(cmp.delta,' kg')} vs ${fmtDate(cmp.prevDate)}</span>`:''}</span></div></div>`;
+  }).join('')||'<div class="empty">Aucune séance.</div>';
 
   const painEvents=sortDesc(db.sessions).flatMap(s=>{
     const sig=detectSignals(s.feeling+' '+s.notes);
@@ -1412,13 +1451,6 @@ function renderAnalysis(){
   document.getElementById('painContinuityList').innerHTML=painEvents.length
     ? painEvents.slice(0,8).map(p=>`<div class="session-item"><div class="session-top"><b>${fmtDate(p.date)} • ${esc(p.name)}</b><span class="badge warn">${p.status==='skipped'?'Sauté':'Douleur'}</span></div><div class="tiny">Zone : ${esc(p.zone&&ALTERNATIVES_DB[p.zone]?ALTERNATIVES_DB[p.zone].label:'Non précisée')} • Alternatives : ${esc(getAlternativesForExercise(p.name,p.zone).map(a=>a.name).join(', '))}</div></div>`).join('')
     : '<div class="empty">Aucune douleur ou exercice sauté enregistré.</div>';
-
-  document.getElementById('sessionChartSlot').innerHTML=renderSessionBars(db.sessions);
-  const recent=sortDesc(db.sessions).slice(0,6);
-  document.getElementById('sessionDeltaList').innerHTML=recent.map(s=>{
-    const cmp=compareSessionTonnage(s);
-    return `<div class="session-item"><div class="session-top"><b>${fmtDate(s.date)} • ${esc(s.day)}</b><span><b>${fmt(sessionTonnage(s))} kg</b> ${cmp?`<span class="badge ${cmp.delta>=0?'ok':'warn'}">${fmtSigned(cmp.delta,' kg')} vs ${fmtDate(cmp.prevDate)}</span>`:''}</span></div></div>`;
-  }).join('')||'<div class="empty">Aucune séance.</div>';
 
   const names=[...new Set(db.sessions.filter(s=>!s.offProgram).flatMap(s=>s.exercises.filter(e=>e.status!=='skipped'&&e.status!=='pain').map(e=>norm(e.name))))];
   const alerts=names.map(n=>{
