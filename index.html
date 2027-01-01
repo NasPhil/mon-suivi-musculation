@@ -198,11 +198,11 @@ input,select,textarea{
 .series-table th{color:var(--gold);font-size:10.5px;text-transform:uppercase}
 .chart-wrap{background:#0c0e14;border:1px solid var(--line);border-radius:18px;padding:14px;margin-top:10px}
 .pie-layout{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap}
-.pie-svg{width:188px;height:188px;flex-shrink:0}
-.pie-slice{cursor:pointer;transition:opacity .15s ease}
-.pie-slice:hover{opacity:.82}
+.pie-svg{width:196px;height:196px;flex-shrink:0}
+.pie-slice{cursor:pointer;transition:opacity .15s ease,transform .15s ease;transform-origin:98px 98px}
+.pie-slice:hover{opacity:.88;transform:scale(1.03)}
 .pie-legend{flex:1 1 170px;display:flex;flex-direction:column;gap:6px;max-height:220px;overflow:auto}
-.pie-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;padding:5px 8px;border-radius:10px;background:rgba(255,255,255,.03);cursor:pointer}
+.pie-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;padding:6px 9px;border-radius:10px;background:rgba(255,255,255,.03);cursor:pointer}
 .pie-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
 .chart-tooltip{margin-top:10px;padding:9px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);font-size:12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .subtabs{display:flex;gap:6px;margin:10px 0 4px;flex-wrap:wrap}
@@ -345,7 +345,7 @@ input,select,textarea{
 
     <div id="analysisTabExercise">
       <div class="card">
-        <h2>Répartition par exercice</h2>
+        <h2>Camembert par exercice</h2>
         <select id="analysisExercise" onchange="renderAnalysis()"><option value="">Sélectionner</option></select>
         <div id="exerciseChartSlot"></div>
         <div id="exerciseSummary" style="margin-top:10px"></div>
@@ -366,7 +366,7 @@ input,select,textarea{
 
     <div id="analysisTabSessions" style="display:none">
       <div class="card">
-        <h2>Répartition tonnage par séance</h2>
+        <h2>Camembert tonnage par séance</h2>
         <div id="sessionChartSlot"></div>
         <div id="sessionDeltaList" style="margin-top:8px"></div>
       </div>
@@ -1313,33 +1313,42 @@ function renderHistory(){
   }).join(''):'<div class="empty">Aucune séance.</div>';
 }
 
-/* Camembert SVG interactif simple et lisible */
-function renderPieChart(items, centerLabel, centerValue){
+/* Camembert SVG plein (vraies parts triangulaires) */
+function polarToCartesian(cx, cy, r, angleDeg){
+  const rad=(angleDeg-90)*Math.PI/180;
+  return{x:cx+r*Math.cos(rad),y:cy+r*Math.sin(rad)};
+}
+function pieSlicePath(cx, cy, r, startAngle, endAngle){
+  const start=polarToCartesian(cx,cy,r,endAngle);
+  const end=polarToCartesian(cx,cy,r,startAngle);
+  const largeArc=endAngle-startAngle<=180?'0':'1';
+  return `M ${cx} ${cy} L ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 ${largeArc} 0 ${end.x.toFixed(2)} ${end.y.toFixed(2)} Z`;
+}
+function renderPieChart(items, summaryText){
   const total=items.reduce((a,x)=>a+Math.max(0,Number(x.value||0)),0);
   if(!total)return'<div class="empty">Pas assez de données pour le camembert.</div>';
-  const R=74,CX=94,CY=94,CIRC=2*Math.PI*R;
-  let offset=0;
+  const R=86,CX=98,CY=98;
+  let angle=0;
   const slices=items.map((it,idx)=>{
     const v=Math.max(0,Number(it.value||0));
     const pct=(v/total)*100;
-    const len=(v/total)*CIRC;
+    const sweep=(v/total)*360;
     const color=it.color||PIE_COLORS[idx%PIE_COLORS.length];
-    const el=`<circle class="pie-slice" cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="${color}" stroke-width="26"
-      stroke-dasharray="${len.toFixed(2)} ${(CIRC-len).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}"
-      transform="rotate(-90 ${CX} ${CY})"
+    const d=sweep>=359.99
+      ? `M ${CX} ${CY-R} A ${R} ${R} 0 1 0 ${CX-0.01} ${CY-R} Z`
+      : pieSlicePath(CX,CY,R,angle,angle+sweep);
+    const el=`<path class="pie-slice" d="${d}" fill="${color}" stroke="#0c0e14" stroke-width="2"
       data-label="${esc(it.label)}" data-info="${esc(it.info||fmt(v)+' kg ('+pct.toFixed(0)+'%)')}"
-      onclick="selectPieSlice(this)"></circle>`;
-    offset+=len;
+      onclick="selectPieSlice(this)"></path>`;
+    angle+=sweep;
     return{...it,v,pct,color,el};
   });
   const first=slices[slices.length-1]||slices[0];
   return `<div class="chart-wrap">
     <div class="pie-layout">
-      <svg class="pie-svg" viewBox="0 0 188 188">
-        <circle cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="26"/>
+      <svg class="pie-svg" viewBox="0 0 196 196">
+        <circle cx="${CX}" cy="${CY}" r="${R}" fill="rgba(255,255,255,.06)"/>
         ${slices.map(s=>s.el).join('')}
-        <text x="${CX}" y="${CY-5}" fill="#9aa2b6" font-size="10" font-weight="700" text-anchor="middle">${esc(centerLabel)}</text>
-        <text x="${CX}" y="${CY+14}" fill="#f6f7fb" font-size="16" font-weight="900" text-anchor="middle">${esc(centerValue)}</text>
       </svg>
       <div class="pie-legend">
         ${slices.map(s=>`<div class="pie-row" data-label="${esc(s.label)}" data-info="${esc(s.info||fmt(s.v)+' kg ('+s.pct.toFixed(0)+'%)')}" onclick="selectPieSlice(this)">
@@ -1348,7 +1357,7 @@ function renderPieChart(items, centerLabel, centerValue){
         </div>`).join('')}
       </div>
     </div>
-    <div class="chart-tooltip"><b>${esc(first.label)}</b><span>${esc(first.info||fmt(first.v)+' kg')}</span></div>
+    <div class="chart-tooltip"><b>${esc(first.label)}</b><span>${esc(first.info||fmt(first.v)+' kg')} • ${esc(summaryText)}</span></div>
   </div>`;
 }
 function selectPieSlice(el){
@@ -1390,7 +1399,7 @@ function renderAnalysis(){
   const cmpEl=document.getElementById('exerciseSeriesComparison');
   if(!rows.length){
     document.getElementById('exerciseChartSlot').innerHTML='';
-    sumEl.innerHTML='<div class="empty">Choisis un exercice pour voir sa répartition.</div>';
+    sumEl.innerHTML='<div class="empty">Choisis un exercice pour voir son camembert.</div>';
     cmpEl.innerHTML='';
   }else{
     const recentRows=rows.slice(-6);
@@ -1400,7 +1409,7 @@ function renderAnalysis(){
       value:tonnage(r.e),
       info:`${fmt(r.e.weight)} kg • ${r.e.sets.map(s=>s.reps).join('/')} rép. • ${fmt(tonnage(r.e))} kg`
     }));
-    document.getElementById('exerciseChartSlot').innerHTML=renderPieChart(pieItems,'Total',fmt(totalExT)+' kg');
+    document.getElementById('exerciseChartSlot').innerHTML=renderPieChart(pieItems,'Total '+fmt(totalExT)+' kg');
 
     const last=rows[rows.length-1].e;
     const ready=last.sets.every(s=>s.reps>=20&&s.quality==='Propre');
@@ -1434,7 +1443,7 @@ function renderAnalysis(){
     };
   });
   document.getElementById('sessionChartSlot').innerHTML=recentSessions.length
-    ? renderPieChart(sessPieItems,'Séances',fmt(totalSessT)+' kg')
+    ? renderPieChart(sessPieItems,'Total '+fmt(totalSessT)+' kg')
     : '<div class="empty">Aucune séance.</div>';
 
   const recentDesc=sortDesc(db.sessions).slice(0,6);
